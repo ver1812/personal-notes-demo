@@ -6,12 +6,12 @@ The intended first version will let users sign up, sign in, and manage their own
 
 ## Current status
 
-Initial repository setup. Application development has not started; the technology stack, architecture and detailed requirements are still to be agreed.
+The base application plan incorporates two independent reviews. It breaks the first release into ten ordered implementation increments, each with an exit check. Application development has not started.
 
 ## Project documents
 
 - [guidance.md](guidance.md): the workflow for planning, independent review, implementation, testing and final assessment.
-- `plan.md`: to be created with Astra after the product and technical decisions are settled.
+- [Base application plan](plan/plan.md): product scope, architecture, security requirements, milestone checklists and acceptance criteria.
 
 ## Development approach
 
