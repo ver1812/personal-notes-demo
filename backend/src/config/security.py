@@ -26,7 +26,11 @@ class TrustedProxyMiddleware:
         # Do not use forwarded hosts or addresses. Account/IP policies belong to 1C.
         request.META.pop("HTTP_X_FORWARDED_HOST", None)
         request.META.pop("HTTP_X_FORWARDED_FOR", None)
-        if trusted and proto in {"https", "http"}:
+        if settings.RENDER_HTTPS_ONLY:
+            # Render Free forces public HTTPS and rejects private-network ingress.
+            # Do not consult client-supplied forwarding headers in this mode.
+            request.META["wsgi.url_scheme"] = "https"
+        elif trusted and proto in {"https", "http"}:
             request.META["wsgi.url_scheme"] = proto
         return self.get_response(request)
 

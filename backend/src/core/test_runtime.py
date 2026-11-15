@@ -212,3 +212,57 @@ class ProductionHeadersTests(SimpleTestCase):
             HTTP_X_FORWARDED_PROTO="https",
         ).get("/api/missing/")
         self.assertEqual(response.status_code, 400)
+
+
+class RenderEdgeTests(SimpleTestCase):
+    def render_env(self):
+        env = production_env()
+        env.update(
+            DJANGO_PROXY_MODE="render",
+            RENDER="true",
+            RENDER_SERVICE_TYPE="web",
+            RENDER_EXTERNAL_HOSTNAME="personal-notes-demo.onrender.com",
+        )
+        for key in [
+            "DJANGO_TRUSTED_PROXY_CIDRS",
+            "DJANGO_ALLOWED_HOSTS",
+            "DJANGO_CSRF_TRUSTED_ORIGINS",
+        ]:
+            env.pop(key)
+        return env
+
+    def test_platform_identity_controls_render_https_mode(self):
+        config = configuration(self.render_env())
+        self.assertTrue(config["RENDER_HTTPS_ONLY"])
+        self.assertEqual(config["ALLOWED_HOSTS"], ["personal-notes-demo.onrender.com"])
+        self.assertEqual(
+            config["CSRF_TRUSTED_ORIGINS"], ["https://personal-notes-demo.onrender.com"]
+        )
+        self.assertEqual(config["TRUSTED_PROXY_NETWORKS"], ())
+        self.assertIsNone(config["SECURE_PROXY_SSL_HEADER"])
+        for key in ["RENDER", "RENDER_SERVICE_TYPE", "RENDER_EXTERNAL_HOSTNAME"]:
+            env = self.render_env()
+            env.pop(key)
+            with self.subTest(key=key), self.assertRaises(ImproperlyConfigured):
+                configuration(env)
+
+    def test_render_mode_discards_spoofed_forwarding_headers_without_redirect_loops(self):
+        config = {
+            k: v
+            for k, v in configuration(self.render_env()).items()
+            if k not in {"DATABASES", "SECRET_KEY"}
+        }
+        with override_settings(**config):
+            for proto in ["http", "https", "https,http", "nonsense", ""]:
+                client = Client(
+                    REMOTE_ADDR="192.0.2.1",
+                    HTTP_HOST="personal-notes-demo.onrender.com",
+                    HTTP_X_FORWARDED_PROTO=proto,
+                    HTTP_X_FORWARDED_HOST="evil.invalid",
+                )
+                response = client.get("/api/missing/")
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(response.json(), {"detail": "Not found."})
+                self.assertIn("max-age=31536000", response["Strict-Transport-Security"])
+                response = client.get("/api/missing/", HTTP_HOST="evil.invalid")
+                self.assertEqual(response.status_code, 400)

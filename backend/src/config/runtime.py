@@ -30,6 +30,7 @@ def configuration(env):
         "ALLOWED_HOSTS": ["localhost", "127.0.0.1", "testserver"],
         "CSRF_TRUSTED_ORIGINS": [],
         "TRUSTED_PROXY_NETWORKS": (),
+        "RENDER_HTTPS_ONLY": False,
         "SECURE_PROXY_SSL_HEADER": None,
         "SECURE_SSL_REDIRECT": production,
         "SECURE_HSTS_SECONDS": 31536000 if production else 0,
@@ -57,7 +58,20 @@ def configuration(env):
         return result
     if len(secret) < 50 or len(set(secret)) < 5 or secret.startswith(("local-", "build-")):
         raise ImproperlyConfigured("Production requires a strong generated DJANGO_SECRET_KEY")
-    hosts = required(env, "DJANGO_ALLOWED_HOSTS").split(",")
+    proxy_mode = env.get("DJANGO_PROXY_MODE", "cidr")
+    if proxy_mode not in {"cidr", "render"}:
+        raise ImproperlyConfigured("DJANGO_PROXY_MODE must be cidr or render")
+    render_host = env.get("RENDER_EXTERNAL_HOSTNAME", "")
+    if proxy_mode == "render":
+        if (
+            env.get("RENDER") != "true"
+            or env.get("RENDER_SERVICE_TYPE") != "web"
+            or not re.fullmatch(r"[a-z0-9-]+\.onrender\.com", render_host)
+        ):
+            raise ImproperlyConfigured("Render HTTPS mode requires the Render web-service boundary")
+        result["RENDER_HTTPS_ONLY"] = True
+    host_value = env.get("DJANGO_ALLOWED_HOSTS") or (render_host if proxy_mode == "render" else "")
+    hosts = required({"DJANGO_ALLOWED_HOSTS": host_value}, "DJANGO_ALLOWED_HOSTS").split(",")
     if any(
         not re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9.-]*[a-zA-Z0-9])?", h.strip())
         or ".." in h
@@ -66,7 +80,14 @@ def configuration(env):
     ):
         raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS requires exact hostnames")
     result["ALLOWED_HOSTS"] = hosts
-    origins = required(env, "DJANGO_CSRF_TRUSTED_ORIGINS").split(",")
+    if proxy_mode == "render" and render_host not in hosts:
+        raise ImproperlyConfigured("Allowed hosts must include the Render service hostname")
+    origin_value = env.get("DJANGO_CSRF_TRUSTED_ORIGINS") or (
+        f"https://{render_host}" if proxy_mode == "render" else ""
+    )
+    origins = required(
+        {"DJANGO_CSRF_TRUSTED_ORIGINS": origin_value}, "DJANGO_CSRF_TRUSTED_ORIGINS"
+    ).split(",")
     for origin in origins:
         try:
             parsed = urlsplit(origin)
@@ -83,16 +104,19 @@ def configuration(env):
         if not valid:
             raise ImproperlyConfigured("CSRF origins must be explicit HTTPS allowed-host origins")
     result["CSRF_TRUSTED_ORIGINS"] = origins
-    try:
-        networks = tuple(
-            ipaddress.ip_network(v.strip())
-            for v in required(env, "DJANGO_TRUSTED_PROXY_CIDRS").split(",")
-        )
-        if any(n.prefixlen == 0 for n in networks):
-            raise ValueError
-    except ValueError:
-        raise ImproperlyConfigured("Proxy trust requires explicit, verified CIDR ranges") from None
-    result["TRUSTED_PROXY_NETWORKS"] = networks
+    if proxy_mode == "cidr":
+        try:
+            networks = tuple(
+                ipaddress.ip_network(v.strip())
+                for v in required(env, "DJANGO_TRUSTED_PROXY_CIDRS").split(",")
+            )
+            if any(n.prefixlen == 0 for n in networks):
+                raise ValueError
+        except ValueError:
+            raise ImproperlyConfigured(
+                "Proxy trust requires explicit, verified CIDR ranges"
+            ) from None
+        result["TRUSTED_PROXY_NETWORKS"] = networks
     try:
         url = required(env, "DATABASE_URL")
         if not url.startswith(("postgresql://", "postgres://")):

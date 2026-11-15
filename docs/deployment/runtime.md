@@ -40,7 +40,8 @@ arguments, a committed environment file, a PR or GitHub Actions secrets:
 | `DJANGO_SECRET_KEY` | Fresh generated secret, at least 50 characters; never a local/build value |
 | `DJANGO_ALLOWED_HOSTS` | Comma-separated exact service/custom hostnames; no schemes or wildcards |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | Explicit HTTPS origins for those same hosts, no path or wildcard |
-| `DJANGO_TRUSTED_PROXY_CIDRS` | Verified immediate proxy peer ranges; never `0.0.0.0/0` or `::/0` |
+| `DJANGO_PROXY_MODE` | `render` on the verified Render Free web service; otherwise `cidr` |
+| `DJANGO_TRUSTED_PROXY_CIDRS` | Required in `cidr` mode only: verified peers, never catch-all ranges |
 | `DATABASE_URL` | PostgreSQL 17 URI with `sslmode=verify-full&channel_binding=require` |
 | `PORT` | Provider HTTP listening port; defaults to 8000 |
 
@@ -66,19 +67,25 @@ HttpOnly/SameSite=Lax session settings, nosniff, no-referrer, frame denial and a
 restrictive CSP. The HSTS preload directive does not register a domain in a preload list.
 No session or authentication endpoints are introduced by this increment.
 
-Gunicorn forwarding trust is disabled. The outer Django middleware trusts only the
-immediate peer in configured CIDRs and only a single exact `https`/`http` protocol
-value. It discards forwarded host/client-address headers. Untrusted or ambiguous
-protocol headers cannot bypass HTTPS redirects.
+Gunicorn forwarding trust is disabled. Generic `cidr` mode accepts protocol values
+only from explicit trusted peers, preserving the local-production test policy.
 
-**Before configuring Render proxy trust**, obtain current provider guarantees for
-immediate peer addresses, header replacement and reachability. Verify that public
-clients cannot reach Gunicorn directly and that the edge strips/replaces any
-client-supplied forwarding headers. Use only verified ranges; do not guess them or
-copy the local loopback test range. If Render cannot provide a suitable trust boundary,
-keep hosted verification blocked and reconcile the configuration before deployment.
-[Django's proxy warning](https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header)
-explains why merely receiving a forwarded header is insufficient.
+For this **Render Free web service**, set `DJANGO_PROXY_MODE=render`. Render documents
+that its edge redirects public HTTP to HTTPS, while Free services cannot receive
+private-network traffic. The application therefore treats its edge-to-app hop as
+HTTPS without trusting any caller-supplied forwarding header. It discards forwarded
+protocol/host/address values in this mode, so spoofed headers cannot cause an HTTPS
+redirect loop or influence host selection. This policy applies only to this verified
+platform boundary; do not reuse it on another host or a service with private ingress.
+
+The mode fails startup unless Render identifies itself as a web service with a valid
+`*.onrender.com` platform hostname. Empty host/origin variables derive only from
+that documented platform identity; explicit host lists must include that hostname.
+[Django recommends a custom scheme policy when proxy headers cannot be trusted](https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header).
+[Render's edge/TLS guidance](https://render.com/tutorials/web-service-vs-static-site/web-services)
+and [Free networking restrictions](https://render.com/docs/free) define this boundary.
+Actual HTTP redirects and hostile forwarding-header requests are tested by the
+hosted verification command.
 
 The CSP permits same-origin scripts, styles, fonts and API calls; blocks inline
 scripts/styles, embeds and images; and denies framing and foreign form submissions.
