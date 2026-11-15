@@ -1,0 +1,259 @@
++ docker compose --project-name notes-1a-ac15f7c1 build --no-cache
+ Image notes-1a-ac15f7c1-app Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 584B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.22kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
+#3 DONE 0.0s
+
+#4 [internal] load metadata for docker.io/library/python:3.13.18-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#4 DONE 0.0s
+
+#5 [internal] load metadata for ghcr.io/astral-sh/uv:0.10.9@sha256:10902f58a1606787602f303954cea099626a4adb02acbac4c69920fe9d278f82
+#5 DONE 0.7s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 110B done
+#6 DONE 0.0s
+
+#7 [frontend 1/6] FROM docker.io/library/node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54
+#7 resolve docker.io/library/node:24.22.3-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 0.0s done
+#7 DONE 0.0s
+
+#8 [uv 1/1] FROM ghcr.io/astral-sh/uv:0.10.9@sha256:10902f58a1606787602f303954cea099626a4adb02acbac4c69920fe9d278f82
+#8 resolve ghcr.io/astral-sh/uv:0.10.9@sha256:10902f58a1606787602f303954cea099626a4adb02acbac4c69920fe9d278f82 0.0s done
+#8 CACHED
+
+#9 [frontend 2/6] WORKDIR /frontend
+#9 CACHED
+
+#10 [python-base 1/9] FROM docker.io/library/python:3.13.18-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#10 resolve docker.io/library/python:3.13.18-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#10 CACHED
+
+#11 [internal] load build context
+#11 transferring context: 15.75kB done
+#11 DONE 0.0s
+
+#12 [frontend 3/6] COPY frontend/package*.json ./
+#12 DONE 0.0s
+
+#13 [python-base 2/9] COPY --from=uv /uv /uvx /bin/
+#13 DONE 0.1s
+
+#14 [frontend 4/6] RUN npm ci
+#14 ...
+
+#15 [python-base 3/9] WORKDIR /app
+#15 DONE 0.0s
+
+#16 [python-base 4/9] COPY pyproject.toml uv.lock ./
+#16 DONE 0.0s
+
+#17 [python-base 5/9] RUN uv sync --frozen --no-dev
+#17 0.267 Using CPython 3.13.18 interpreter at: /usr/local/bin/python3
+#17 0.267 Creating virtual environment at: .venv
+#17 2.694 Downloading django (7.9MiB)
+#17 2.694 Downloading psycopg-binary (3.9MiB)
+#17 20.82  Downloaded psycopg-binary
+#17 23.98  Downloaded django
+#17 23.99 Prepared 9 packages in 23.71s
+#17 24.31 Installed 9 packages in 323ms
+#17 24.65 Bytecode compiled 1176 files in 340ms
+#17 24.65  + asgiref==3.13.0
+#17 24.65  + django==5.2.19
+#17 24.65  + djangorestframework==3.18.3
+#17 24.65  + gunicorn==25.3.0
+#17 24.65  + packaging==26.3
+#17 24.65  + psycopg==3.3.9
+#17 24.65  + psycopg-binary==3.3.9
+#17 24.65  + sqlparse==0.6.1
+#17 24.65  + whitenoise==6.12.0
+#17 DONE 24.8s
+
+#14 [frontend 4/6] RUN npm ci
+#14 ...
+
+#18 [python-base 6/9] COPY backend/ ./backend/
+#18 DONE 0.1s
+
+#14 [frontend 4/6] RUN npm ci
+#14 28.19 
+#14 28.19 added 26 packages, and audited 27 packages in 28s
+#14 28.19 
+#14 28.19 9 packages are looking for funding
+#14 28.19   run `npm fund` for details
+#14 28.19 
+#14 28.19 found 0 vulnerabilities
+#14 28.19 npm notice
+#14 28.19 npm notice New major version of npm available! 11.19.1 -> 12.2.2
+#14 28.19 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2
+#14 28.19 npm notice To update run: npm install -g npm@12.2.2
+#14 28.19 npm notice
+#14 DONE 28.2s
+
+#19 [frontend 5/6] COPY frontend/ ./
+#19 DONE 0.0s
+
+#20 [frontend 6/6] RUN npm run build
+#20 0.215 
+#20 0.215 > personal-notes-shell@0.1.0 build
+#20 0.215 > tsc --noEmit && vite build
+#20 0.215 
+#20 0.926 vite v8.3.8 building client environment for production...
+#20 0.931 transforming...
+#20 0.964 ✓ 20 modules transformed.
+#20 0.980 rendering chunks...
+#20 1.008 computing gzip size...
+#20 1.011 dist/index.html                   0.47 kB │ gzip:  0.30 kB
+#20 1.011 dist/assets/index-BTO1-mwH.css    6.73 kB │ gzip:  2.05 kB
+#20 1.011 dist/assets/index-BMPiElAp.js   260.17 kB │ gzip: 82.62 kB
+#20 1.011 
+#20 1.012 ✓ built in 84ms
+#20 DONE 1.0s
+
+#21 [python-base 7/9] COPY --from=frontend /frontend/dist ./backend/spa/
+#21 DONE 0.0s
+
+#22 [python-base 8/9] RUN DJANGO_SECRET_KEY=build-only POSTGRES_DB=unused POSTGRES_USER=unused POSTGRES_PASSWORD=unused uv run --no-sync backend/manage.py collectstatic --noinput
+#22 0.664 
+#22 0.664 29 static files copied to '/app/backend/staticfiles', 69 post-processed.
+#22 DONE 0.7s
+
+#23 [python-base 9/9] RUN useradd --uid 10001 --create-home notes
+#23 DONE 0.1s
+
+#24 exporting to image
+#24 exporting layers
+#24 exporting layers 1.9s done
+#24 exporting manifest sha256:868c5a04c68b903ae45fe2b766a817bc7f95a0aaa484d6aedf168a92312c2ed0 done
+#24 exporting config sha256:29a1acc93490d4b42853b6de906e4df6d4c2992bea09822ee6b641e76615b7ea done
+#24 exporting attestation manifest sha256:ff35a4b42b392dacbeba6599ca3363e89f36b3ea21b57d8a479ee1fef4109253 done
+#24 exporting manifest list sha256:c4fe7a76d05464e06935bf0506578423c73fbad41ca7b544bfb171ea4c7d5929 done
+#24 naming to docker.io/library/notes-1a-ac15f7c1-app:latest done
+#24 unpacking to docker.io/library/notes-1a-ac15f7c1-app:latest
+#24 unpacking to docker.io/library/notes-1a-ac15f7c1-app:latest 1.3s done
+#24 DONE 3.1s
+
+#25 resolving provenance for metadata file
+#25 DONE 0.0s
+ Image notes-1a-ac15f7c1-app Built 
++ docker compose --project-name notes-1a-ac15f7c1 up --detach --wait --wait-timeout 180
+ Network notes-1a-ac15f7c1_default Creating 
+ Network notes-1a-ac15f7c1_default Created 
+ Volume notes-1a-ac15f7c1_notes-db Creating 
+ Volume notes-1a-ac15f7c1_notes-db Created 
+ Container notes-1a-ac15f7c1-db-1 Creating 
+ Container notes-1a-ac15f7c1-db-1 Created 
+ Container notes-1a-ac15f7c1-app-1 Creating 
+ Container notes-1a-ac15f7c1-app-1 Created 
+ Container notes-1a-ac15f7c1-db-1 Starting 
+ Container notes-1a-ac15f7c1-db-1 Started 
+ Container notes-1a-ac15f7c1-db-1 Waiting 
+ Container notes-1a-ac15f7c1-db-1 Healthy 
+ Container notes-1a-ac15f7c1-app-1 Starting 
+ Container notes-1a-ac15f7c1-app-1 Started 
+ Container notes-1a-ac15f7c1-db-1 Waiting 
+ Container notes-1a-ac15f7c1-app-1 Waiting 
+ Container notes-1a-ac15f7c1-db-1 Healthy 
+ Container notes-1a-ac15f7c1-app-1 Healthy 
++ docker compose --project-name notes-1a-ac15f7c1 exec -T app .venv/bin/python backend/manage.py showmigrations
+accounts
+ [X] 0001_initial
+auth
+ [X] 0001_initial
+ [X] 0002_alter_permission_name_max_length
+ [X] 0003_alter_user_email_max_length
+ [X] 0004_alter_user_username_opts
+ [X] 0005_alter_user_last_login_null
+ [X] 0006_require_contenttypes_0002
+ [X] 0007_alter_validators_add_error_messages
+ [X] 0008_alter_user_username_max_length
+ [X] 0009_alter_user_last_name_max_length
+ [X] 0010_alter_group_name_max_length
+ [X] 0011_update_proxy_permissions
+ [X] 0012_alter_user_first_name_max_length
+contenttypes
+ [X] 0001_initial
+ [X] 0002_remove_content_type_name
+sessions
+ [X] 0001_initial
+PASS /api/health/: 200 application/json
+PASS /: 200 text/html
+PASS /workspace/notes: 200 text/html
+PASS /workspace/trash: 200 text/html
+PASS /workspace/notes: 200 text/html
+PASS /assets/index-BMPiElAp.js: 200 text/javascript; charset="utf-8"
+PASS /assets/index-BTO1-mwH.css: 200 text/css; charset="utf-8"
+PASS /api/missing/: 404 application/json
+PASS /assets/missing.js: 404 text/plain
+PASS /workspace/not-a-view: 404 text/html; charset=utf-8
++ docker compose --project-name notes-1a-ac15f7c1 exec -T app .venv/bin/python backend/manage.py shell -c from django.contrib.auth import get_user_model
+from django.utils import timezone
+from datetime import timedelta
+u = get_user_model().objects.create(
+    username='persistence_fixture', expires_at=timezone.now()+timedelta(days=1)
+)
+u.set_unusable_password()
+u.save()
+print('Fixture stored:', u.pk)
+
+5 objects imported automatically (use -v 2 for details).
+
+Fixture stored: 1
++ docker compose --project-name notes-1a-ac15f7c1 down
+ Container notes-1a-ac15f7c1-app-1 Stopping 
+ Container notes-1a-ac15f7c1-app-1 Stopped 
+ Container notes-1a-ac15f7c1-app-1 Removing 
+ Container notes-1a-ac15f7c1-app-1 Removed 
+ Container notes-1a-ac15f7c1-db-1 Stopping 
+ Container notes-1a-ac15f7c1-db-1 Stopped 
+ Container notes-1a-ac15f7c1-db-1 Removing 
+ Container notes-1a-ac15f7c1-db-1 Removed 
+ Network notes-1a-ac15f7c1_default Removing 
+ Network notes-1a-ac15f7c1_default Removed 
++ docker compose --project-name notes-1a-ac15f7c1 up --detach --wait --wait-timeout 180
+ Network notes-1a-ac15f7c1_default Creating 
+ Network notes-1a-ac15f7c1_default Created 
+ Container notes-1a-ac15f7c1-db-1 Creating 
+ Container notes-1a-ac15f7c1-db-1 Created 
+ Container notes-1a-ac15f7c1-app-1 Creating 
+ Container notes-1a-ac15f7c1-app-1 Created 
+ Container notes-1a-ac15f7c1-db-1 Starting 
+ Container notes-1a-ac15f7c1-db-1 Started 
+ Container notes-1a-ac15f7c1-db-1 Waiting 
+ Container notes-1a-ac15f7c1-db-1 Healthy 
+ Container notes-1a-ac15f7c1-app-1 Starting 
+ Container notes-1a-ac15f7c1-app-1 Started 
+ Container notes-1a-ac15f7c1-db-1 Waiting 
+ Container notes-1a-ac15f7c1-app-1 Waiting 
+ Container notes-1a-ac15f7c1-db-1 Healthy 
+ Container notes-1a-ac15f7c1-app-1 Healthy 
++ docker compose --project-name notes-1a-ac15f7c1 exec -T app .venv/bin/python backend/manage.py shell -c from django.contrib.auth import get_user_model
+u = get_user_model().objects.get(username='persistence_fixture')
+assert not u.has_usable_password()
+print('PASS: persisted custom-user fixture after complete Compose down/up:', u.pk)
+
+5 objects imported automatically (use -v 2 for details).
+
+PASS: persisted custom-user fixture after complete Compose down/up: 1
+PASS /api/health/: 200 application/json
+PASS: 1A exit check
++ docker compose --project-name notes-1a-ac15f7c1 down --volumes
+ Container notes-1a-ac15f7c1-app-1 Stopping 
+ Container notes-1a-ac15f7c1-app-1 Stopped 
+ Container notes-1a-ac15f7c1-app-1 Removing 
+ Container notes-1a-ac15f7c1-app-1 Removed 
+ Container notes-1a-ac15f7c1-db-1 Stopping 
+ Container notes-1a-ac15f7c1-db-1 Stopped 
+ Container notes-1a-ac15f7c1-db-1 Removing 
+ Container notes-1a-ac15f7c1-db-1 Removed 
+ Network notes-1a-ac15f7c1_default Removing 
+ Volume notes-1a-ac15f7c1_notes-db Removing 
+ Volume notes-1a-ac15f7c1_notes-db Removed 
+ Network notes-1a-ac15f7c1_default Removed 
