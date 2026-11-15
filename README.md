@@ -6,7 +6,7 @@ The intended first version will let users sign up, sign in, and manage their own
 
 ## Current status
 
-The base application plan is ready for independent review. Application development has not started.
+The base application plan incorporates two independent reviews. It breaks the first release into ten ordered implementation increments, each with an exit check. Application development has not started.
 
 ## Project documents
 

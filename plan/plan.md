@@ -1,570 +1,167 @@
-# Personal Notes Demo — Base Application Implementation Plan
-
-## 1. Purpose, scope and agreed decisions
-
-Build a polished personal notes web application that demonstrates full-stack development, secure application design, testing and a disciplined GitHub workflow.
-
-This is a **portfolio demonstration hosted entirely on free services**. It is intended to provide working code and evidence of engineering decisions for interviews.
-
-This is the implementation plan for independent review. Application implementation has not started.
-
-**Existing project**
-
-- Repository: `ver1812/personal-notes-demo`, currently private.
-- Planning issue: **#1 — planning out the base application**.
-- Planning branch: `codex/1-planning-base-application`.
-- Existing documents: `README.md` and `guidance.md`.
-- `guidance.md` describes the development process; `plan/plan.md` will specify the application and implementation work.
-
-**Version-one scope**
-
-| Area | Agreed behaviour |
-|---|---|
-| Accounts | Username/password sign-up, sign-in, sign-out, password change and account deletion |
-| Privacy | Each account can access only its own notes and folders |
-| Demo access | “Try demo” creates a separate temporary workspace with sample notes |
-| Notes | Create, edit, search, favourite, move to trash, restore and permanently delete |
-| Editor | Headings, bold, italic, bulleted/numbered lists and links |
-| Organisation | One level of folders; a note belongs to at most one folder |
-| Interface | Crisp neutral styling, light theme, responsive desktop/mobile layouts |
-| Storage | PostgreSQL with persistence across application restarts |
-| Retention | Guest workspaces expire after 24 hours; registered accounts expire after 30 days without signing in |
-| Hosting | Free services only; cold starts and free-tier availability limits are acceptable |
-
-**Deferred**
-
-End-to-end encryption, credential storage, two-factor authentication, email verification/recovery, social login, collaboration, sharing links, attachments, tags, nested folders, version history, offline editing, dark mode and native applications.
-
-Do not build infrastructure for deferred features. End-to-end encryption will require a separate design and migration assessment.
-
-**Security promise**
-
-The application enforces private workspaces through server-side authentication and ownership checks. The application server and authorised database operators can read notes. Version one must not claim end-to-end encryption, zero-knowledge storage or professional security certification.
-
----
-
-## 2. Product behaviour and interface
-
-### Entry and accounts
-
-- `/` is a compact entry page with the application name, short description, **Try demo**, **Sign in** and **Create account**.
-- Explain before entry that this is a portfolio demo, data is temporary, and users should use sample content.
-- Sign-up requires a username, password and password confirmation.
-- Usernames are case-insensitive, stored in lowercase, and contain 3–30 ASCII letters, numbers or underscores.
-- Reserve the `demo_` prefix for generated guest accounts.
-- Successful sign-up signs the user in and opens an empty workspace with a clear “Create your first note” action.
-- Successful sign-in opens All notes.
-- Login errors use a generic message; sign-up may report that a username is unavailable.
-- Explain that forgotten passwords cannot be recovered in this version.
-- Settings provide password change, account deletion, retention information and sign-out.
-- Password change requires the current password and signs the user out after success. Existing sessions become invalid.
-- Account deletion requires the current password and explicit confirmation; associated notes and folders are deleted.
-
-### Guest workspaces
-
-- “Try demo” creates a guest account with an unusable password and a fresh authenticated session.
-- Seed that account with three fictional sample notes and two folders.
-- Every guest gets their own records. Never use a shared editable demo account.
-- Display a small “Demo workspace” banner with the expiration time and **End demo** action.
-- Guests can use the same note and folder features as registered accounts.
-- Ending the demo deletes that guest workspace and signs out.
-- Closing the browser does not promise immediate deletion; the workspace expires after 24 hours.
-- Guest-to-registered account conversion is deferred. End the demo before creating a regular account.
-
-### Notes and folders
-
-- New notes start as an empty document, displayed as **Untitled note** until named.
-- A note contains a title, formatted body, optional folder, favourite flag and timestamps.
-- All notes and Favourites exclude trashed notes.
-- Default ordering is most recently updated first, with a stable secondary order.
-- Search matches titles and plain text extracted from note bodies.
-- Search applies within the selected view or folder; Trash search searches only trashed notes.
-- Use a short debounce for search and paginate results in batches of 25.
-- Folder names are trimmed, 1–60 characters and unique per user ignoring case.
-- A note can belong to one folder or no folder.
-- Deleting a folder moves its notes to **No folder**. It never deletes the notes.
-- Trash preserves a note’s body, favourite flag and folder relationship.
-- Trashed notes are read-only until restored.
-- If the original folder has been deleted, restoration places the note in No folder.
-- Permanent deletion is available only from Trash and requires confirmation.
-- Trashed notes remain until permanently deleted or the account expires; no separate trash-retention system in version one.
-
-### Saving and failure handling
-
-Use autosave with a visible state: **Unsaved changes**, **Saving…**, **Saved**, or **Couldn’t save**.
-
-- Save approximately 800 milliseconds after typing stops.
-- Allow only one save request in flight per note; queue subsequent edits.
-- A response for an older edit must not replace newer text in the editor.
-- On a failed save, retain the draft in memory and provide Retry.
-- Before switching notes or navigating away, finish saving or offer explicit discard/cancel choices.
-- Warn before closing/reloading a tab with unsaved changes. Do not claim this can prevent every browser or device failure.
-- Keep drafts out of `localStorage`, IndexedDB and service-worker caches.
-- Detect conflicting edits from another tab using note versions.
-- On conflict, preserve the local draft and offer **Reload saved note** or **Save draft as a new note**. Never silently overwrite another version.
-- On session expiry, freeze saving and explain that sign-in is required. Allow the user to copy unsaved text before leaving.
-- Clear account-specific frontend state on sign-out or account change.
-
-### Visual specification
-
-Use the working product name **Personal Notes**.
-
-- White editor surface, very light grey application background, dark slate text and blue accents.
-- System fonts; no external font service.
-- Thin borders, restrained shadows and consistent spacing.
-- Clear labels and familiar icons; avoid decorative dashboards and unnecessary statistics.
-- A small editor toolbar rather than a complex block editor.
-
-Desktop layout:
-
-```text
-┌──────────────────┬─────────────────────┬────────────────────────────────┐
-│ Personal Notes   │ Search notes…       │ Note title                     │
-│                  │                     │ Folder · Favourite · More      │
-│ All notes        │ + New note          │                                │
-│ Favourites       │                     │ Formatting toolbar             │
-│                  │ Note title          │                                │
-│ Folders      +   │ Preview text…       │ Spacious writing area          │
-│   Personal       │ Updated recently    │                                │
-│   Projects       │                     │                                │
-│                  │ Another note        │                                │
-│ Trash            │ Preview text…       │                                │
-│                  │                     │                                │
-│ Account/settings │                     │ Saved                          │
-└──────────────────┴─────────────────────┴────────────────────────────────┘
-```
-
-- At wide desktop widths, use a roughly 220-pixel sidebar, 300-pixel note list and flexible editor.
-- At tablet widths, collapse navigation into a drawer.
-- On phones, show the note list and editor as separate views with a clear back action.
-- Give the writing area a readable maximum width.
-- Provide distinct empty, loading, error, expired-session and capacity-limit states.
-- Support keyboard navigation, visible focus, labelled controls and accessible dialogs.
-- Keep destructive actions outside the main writing path.
-
----
-
-## 3. Technical architecture and contracts
-
-### Stack
-
-| Layer | Choice |
-|---|---|
-| Backend | Python 3.13, Django 5.2 LTS, Django REST Framework |
-| Frontend | React 19, TypeScript, Vite, React Router |
-| Styling | Tailwind CSS and selected shadcn/ui components |
-| Editor | Tiptap 3 open-source extensions only |
-| Server state | TanStack Query |
-| Database | PostgreSQL 17 |
-| Backend tests | pytest and pytest-django |
-| Frontend tests | Vitest and React Testing Library |
-| Browser tests | Playwright |
-| Packaging | One application Docker image; Docker Compose for local development |
-| Deployment | Render Free web service and Neon Free PostgreSQL |
-
-Django 5.2 LTS currently receives extended support through April 2028. Use its latest security patch when implementation starts. Pin compatible dependency versions in lockfiles; do not install preview releases. [Django support schedule](https://www.djangoproject.com/download/)
-
-Use `uv` for Python dependency management and npm for frontend dependencies. Commit both lockfiles and pin the Node 24 runtime.
-
-### Application shape
-
-- One repository containing the frontend, backend and documentation.
-- One Django project, with accounts and notes as the primary application modules.
-- One PostgreSQL database.
-- One production web service serves the compiled React application and REST API from the same origin.
-- Use Gunicorn for Django and WhiteNoise for compiled static assets.
-- Use a multi-stage Docker build: build the frontend, then package it with the Python application.
-- In development, Vite proxies API requests to Django.
-- Use PostgreSQL in local development and integration tests.
-- No Redis, Celery, Kubernetes, microservices, separate frontend hosting or always-running background worker.
-- Unknown API routes return API errors, not the React HTML page.
-
-### Data model
-
-| Entity | Required information |
-|---|---|
-| User | Django password/authentication fields, normalised username, guest flag, creation time and expiration time |
-| Folder | UUID, owner, name and timestamps |
-| Note | UUID, owner, optional folder, title, validated editor JSON, derived plain text, favourite flag, trash timestamp, version and timestamps |
-
-Additional implementation requirements:
-
-- Create a custom Django user model before the first migration.
-- Use Django’s database-backed sessions.
-- Set ownership from the authenticated user, never from request data.
-- Validate that a note’s folder belongs to the same user.
-- Treat derived plain text, ownership, timestamps and versions as server-controlled.
-- Increment note versions atomically on mutations.
-- Index owner/view/order fields used by list queries.
-- Use ORM substring search for this bounded demo; no search service or full-text-search infrastructure is required.
-
-### Editor content
-
-Persist Tiptap JSON rather than arbitrary HTML. Tiptap documents JSON as its recommended persistence format. [Tiptap persistence documentation](https://tiptap.dev/docs/editor/core-concepts/persistence)
-
-The supported document schema contains:
-
-- Document, paragraph, text and hard-break nodes.
-- Level-two and level-three headings.
-- Bullet lists, ordered lists and list items.
-- Bold, italic and link marks.
-
-The server must validate structure, permitted attributes, size and nesting. Reject unsupported nodes and attributes.
-
-- Allow only absolute `https://` and `http://` links.
-- Render external links with `noopener noreferrer`.
-- Exclude images, embeds, scripts, raw HTML, arbitrary styling and file uploads.
-- Strip unsupported formatting when pasting into the editor.
-- Use the configured editor schema to render content; do not introduce raw-HTML rendering.
-- Derive searchable plain text on the server after validation.
-- Maintain shared test fixtures covering valid and malicious documents to keep frontend and backend behaviour aligned.
-
-### API surface
-
-Use the `/api/` prefix and JSON requests/responses.
-
-| Area | Endpoints |
-|---|---|
-| Session bootstrap | `GET /api/auth/csrf/`, `GET /api/auth/session/` |
-| Accounts | `POST /api/auth/signup/`, `POST /api/auth/login/`, `POST /api/auth/logout/` |
-| Account settings | `POST /api/auth/change-password/`, `DELETE /api/auth/account/` |
-| Guest demo | `POST /api/auth/demo/`, `POST /api/auth/demo/end/` |
-| Notes | `GET/POST /api/notes/`, `GET/PATCH /api/notes/{id}/` |
-| Trash actions | `POST /api/notes/{id}/trash/`, `POST /api/notes/{id}/restore/`, `DELETE /api/notes/{id}/` |
-| Folders | `GET/POST /api/folders/`, `PATCH/DELETE /api/folders/{id}/` |
-| Health | `GET /api/health/` |
-
-Contract details:
-
-- The notes list accepts view, folder, search and page parameters.
-- Note lists return summaries rather than every formatted body.
-- Session bootstrap returns authentication state, account type and expiration information, without credentials.
-- Use stable error codes alongside readable messages and field errors.
-- Return the same `404` response for nonexistent and other users’ note/folder identifiers.
-- Use `429` for rate limits and include a retry indication.
-- Return a clear capacity error when an account or workspace limit is reached.
-- Note mutation requests send the current version through `If-Match`; return `412` for stale versions and `428` when the precondition is missing.
-- A stale mutation must leave the database unchanged.
-- Generate an OpenAPI document with `drf-spectacular`, including examples for the important errors and version checks.
-
----
-
-## 4. Security, retention and resource controls
-
-### Authentication and sessions
-
-- [ ] Use Django authentication and password hashing; do not implement custom cryptography.
-- [ ] Use Django’s Argon2 password hasher with its supported defaults.
-- [ ] Require passwords of 15–128 characters; allow spaces and Unicode.
-- [ ] Enable common-password and username-similarity checks.
-- [ ] Avoid arbitrary uppercase/symbol composition rules.
-- [ ] Use secure, HttpOnly session cookies with `SameSite=Lax` in deployment.
-- [ ] Give registered sessions a fixed 12-hour maximum lifetime.
-- [ ] Give guest sessions a lifetime no longer than their workspace’s remaining 24 hours.
-- [ ] Rotate the session on authentication and invalidate it on sign-out.
-- [ ] Protect every state-changing endpoint against CSRF, including anonymous sign-up, login and demo creation.
-- [ ] Reacquire the CSRF token after authentication.
-- [ ] Keep authentication tokens out of browser persistent storage.
-
-DRF’s session authentication does not automatically enforce CSRF on anonymous requests. Login and other anonymous state-changing endpoints need explicit protection and corresponding tests. [DRF authentication documentation](https://www.django-rest-framework.org/api-guide/authentication/)
-
-### Ownership and content safety
-
-- [ ] Scope all note and folder querysets to the authenticated user before lookup or filtering.
-- [ ] Apply ownership checks to lists, searches, favourites, trash, restore, deletion and folder reassignment.
-- [ ] Reject attempts to assign owners or mutate server-controlled fields.
-- [ ] Test object access through direct API requests.
-- [ ] Validate rich-text documents and link schemes on the server.
-- [ ] Configure HTTPS, allowed hosts, secure cookies, security headers and a Content Security Policy.
-- [ ] Disable Django debug output and public administrative/browsable API interfaces in deployment.
-- [ ] Return `Cache-Control: no-store` for authentication and private API responses.
-- [ ] Keep note bodies, titles, search queries, passwords, cookies and tokens out of application/access logs.
-- [ ] Log request identifiers, route patterns, status codes and sanitised operational errors.
-
-The threat model covers anonymous visitors, one user attacking another, malicious note content, forged requests, password guessing and accidental secret exposure. It documents compromised servers/devices and large-scale denial of service as limitations.
-
-### Abuse and storage limits
-
-Use modest limits appropriate to a demonstration:
-
-- Maximum 100 active accounts across registered and guest accounts.
-- Maximum 25 notes per account, including Trash.
-- Maximum 10 folders per account.
-- Maximum 200 characters per note title.
-- Maximum 10,000 text characters and 64 KiB of editor JSON per note.
-- Maximum 200 characters per search query.
-- Bound document nesting, node count and total request size.
-
-Enforce account/note/folder limits transactionally so simultaneous requests cannot bypass them.
-
-For authentication:
-
-- Use `django-axes` with database-backed tracking.
-- Temporarily block repeated failed sign-ins for the same username/IP combination after five failures, with a 15-minute cooldown.
-- Apply additional coarse request limits to login, sign-up, demo creation and password verification.
-- Start with three sign-ups and five new demo workspaces per IP per hour.
-- Resolve client addresses only through the hosting platform’s verified proxy behaviour.
-
-Use DRF throttling for coarse usage controls, not as proof of brute-force or denial-of-service protection; its documented limitations must appear in the security notes. [DRF throttling documentation](https://www.django-rest-framework.org/api-guide/throttling/)
-
-### Retention and cleanup
-
-- Guest expiration is fixed at creation time plus 24 hours.
-- Registered account expiration is set to 30 days after registration and refreshed on successful sign-in.
-- An already-expired account cannot be revived by signing in.
-- Check expiration before granting access, even when a session cookie remains valid.
-- Expiration denies access immediately; physical deletion happens during the next successful cleanup.
-- Show this distinction in the retention explanation.
-- Provide an idempotent management command that removes expired accounts and their related data, clears expired sessions and prunes stale rate-limit records.
-- Run cleanup on application startup and through a small daily GitHub Actions maintenance workflow.
-- Keep maintenance secrets isolated from pull-request/test workflows.
-- If scheduled cleanup fails or is delayed, access still expires correctly and account/storage limits remain enforced.
-
----
-
-## 5. Ordered implementation milestones
-
-Every milestone uses a branch and pull request. Each checklist item represents work still to be completed.
-
-### M0 — Finalise and review the plan
-
-**Primary model:** Astra.
-
-- [x] Save the agreed specification as `plan/plan.md` on the planning branch when leaving Plan mode.
-- [x] Update README status and link the plan.
-- [ ] Review the desktop/mobile layout and product behaviour with the project owner.
-- [ ] Obtain one independent plan review using the same brief and exact file version.
-- [ ] Record accepted, rejected and deferred feedback with reasons.
-- [ ] Resolve material inconsistencies before implementation.
-- [ ] Merge the planning pull request and complete issue #1.
-- [ ] Create implementation issues corresponding to M1–M7.
-
-**Completion evidence:** reviewed plan, reconciled findings and linked GitHub issues. No application implementation belongs in M0.
-
-### M1 — Repository foundation and reproducible setup
-
-**Primary model:** Sol.
-
-- [ ] Scaffold Django, React and PostgreSQL development services.
-- [ ] Add dependency manifests and lockfiles.
-- [ ] Create the custom user model before initial migrations.
-- [ ] Add `.gitignore`, a safe environment-variable example and concise agent instructions.
-- [ ] Build the multi-stage application image and same-origin routing.
-- [ ] Add health checks and validate missing configuration with readable startup errors.
-- [ ] Add formatting/linting, TypeScript checking and initial test commands.
-- [ ] Add a basic GitHub Actions workflow using standard Linux runners.
-- [ ] Add the visual tokens and a static application shell.
-- [ ] Show the rendered shell at desktop and mobile sizes before expanding the interface.
-
-**Acceptance**
-
-- A fresh checkout can start locally from documented commands.
-- PostgreSQL data survives container restarts.
-- The production image serves the frontend and API correctly.
-- API/static-file errors do not incorrectly return the React shell.
-- No credentials or real personal data are committed.
-
-### M2 — Accounts and session security
-
-**Primary model:** Sol; separate security review before merge.
-
-- [ ] Implement username normalisation and validation.
-- [ ] Implement sign-up, sign-in, sign-out and session bootstrap.
-- [ ] Build accessible authentication forms with helpful validation.
-- [ ] Implement CSRF handling, secure session configuration and expiry checks.
-- [ ] Implement password change and account deletion.
-- [ ] Add failed-login tracking and account-entry rate controls.
-- [ ] Add automated tests for successful and rejected authentication flows.
-- [ ] Test session invalidation and missing/invalid CSRF tokens.
-- [ ] Ensure invalid credentials do not reveal whether an account exists.
-
-**Acceptance**
-
-A user can create an account, sign in, sign out and change their password. Forged requests and expired sessions cannot access protected operations.
-
-### M3 — First complete private-note flow
-
-**Primary model:** Sol.
-
-- [ ] Implement the Note model, serializers and ownership-scoped endpoints.
-- [ ] Define and validate the supported editor document schema.
-- [ ] Integrate the minimal Tiptap editor.
-- [ ] Build note creation, list, retrieval and editing.
-- [ ] Implement autosave and explicit save states.
-- [ ] Add atomic version checks and conflict handling.
-- [ ] Enforce note/title/content limits.
-- [ ] Add the first complete browser test: sign up → create → edit → reload → see saved content.
-- [ ] Add two-account tests for every implemented operation.
-- [ ] Test failed requests, edits made during saving and concurrent edits from two tabs.
-
-**Acceptance**
-
-The application can demonstrate one working end-to-end feature. Notes persist, other accounts cannot access them, and failed or conflicting saves do not silently lose the current draft.
-
-### M4 — Organisation, trash and isolated demo access
-
-**Primary model:** Sol.
-
-- [ ] Add folder creation, renaming, deletion and note movement.
-- [ ] Add favourites and bounded text search.
-- [ ] Add paginated lists.
-- [ ] Implement trash, restore and permanent deletion.
-- [ ] Ensure deleting folders preserves their notes.
-- [ ] Add isolated guest-account creation with sample records.
-- [ ] Add the demo banner and End demo behaviour.
-- [ ] Add expiration and idempotent cleanup.
-- [ ] Add global account and per-account capacity checks.
-- [ ] Test ownership across folders, filters, search, trash and restoration.
-- [ ] Test two simultaneous guest workspaces and time-based expiry.
-
-**Acceptance**
-
-All agreed note features work. Guest workspaces are independent, folder deletion never deletes notes, and expired workspaces remain inaccessible even before cleanup runs.
-
-### M5 — Interface polish and accessibility
-
-**Primary model:** Sol; Terra can assist with visual inspection.
-
-- [ ] Complete the chosen three-area desktop layout.
-- [ ] Implement tablet navigation and mobile list/editor views.
-- [ ] Finish empty, loading, error, quota and expiry states.
-- [ ] Review editor toolbar behaviour and pasted content.
-- [ ] Add keyboard shortcuts for search, new note and formatting where they do not conflict with browser behaviour.
-- [ ] Verify focus management for dialogs, drawers and navigation.
-- [ ] Implement clear unsaved-change handling.
-- [ ] Review contrast, touch targets, readable typography and labels.
-- [ ] Run browser checks at approximately 1440×900 and 390×844.
-- [ ] Capture screenshots and obtain visual feedback.
-- [ ] Test Chromium and Firefox automatically, with a WebKit smoke check before release.
-
-**Acceptance**
-
-The application is usable by keyboard and on a phone. Layouts do not overflow, controls remain discoverable, and saving/error feedback is understandable.
-
-### M6 — Security checks and independent assessment
-
-**Primary model:** Sol for fixes; separate reviewer for investigation.
-
-- [ ] Add Semgrep Community Edition checks for Python/Django and TypeScript/React using reviewed, pinned rule versions.
-- [ ] Add `pip-audit` and npm dependency auditing.
-- [ ] Add Gitleaks scanning, including repository history.
-- [ ] Run Django deployment checks against deployment settings.
-- [ ] Complete the security regression scenarios in Section 6.
-- [ ] Run an OWASP ZAP baseline scan against a disposable local deployment.
-- [ ] Record what the baseline scan did and did not cover; authenticated flows are tested separately.
-- [ ] Review every finding, distinguishing confirmed issues from false positives.
-- [ ] Fix confirmed material issues and add regression tests.
-- [ ] Document any justified suppression with a reason and review date.
-- [ ] Complete a short threat model and security assessment with evidence.
-
-**Acceptance**
-
-Required checks pass, there are no unresolved confirmed high-severity issues, and each remaining finding has a documented disposition. Passing scanners is not described as proof that the application is secure.
-
-### M7 — Free deployment and portfolio release
-
-**Primary model:** Sol for deployment; Astra for final assessment.
-
-- [ ] Recheck provider free-tier terms before creating resources.
-- [ ] Configure Neon Free PostgreSQL and a Render Free web service.
-- [ ] Keep paid upgrades and billable overages disabled; verify relevant account budget controls.
-- [ ] Configure secrets through provider settings.
-- [ ] Use the provider’s documented TLS settings for database connections.
-- [ ] Build from a reviewed commit with passing checks.
-- [ ] Apply migrations before starting the application; fail the deployment if migrations fail.
-- [ ] Start with one Gunicorn worker and two threads, then verify memory use during authentication and normal editing.
-- [ ] Configure daily cleanup with a workflow available only from trusted repository code.
-- [ ] Verify HTTPS, cookies, headers, host restrictions and debug settings on the actual deployment.
-- [ ] Verify persistence across a restart/redeploy and test a cold start.
-- [ ] Run a small hosted smoke test using disposable test accounts.
-- [ ] Have a fresh Astra review assess the final commit, application, security notes and test evidence.
-- [ ] Fix material findings and rerun affected checks.
-- [ ] Finish README setup instructions, screenshots, demo link and known limitations.
-- [ ] Tag the accepted commit as `v0.1.0`.
-
-**Acceptance**
-
-A reviewer can open the hosted demo, enter an isolated workspace and use the agreed features. The same application can be reproduced locally.
-
-Render’s free service currently sleeps after 15 minutes without traffic and has an ephemeral filesystem. Neon’s free plan currently has no time limit. Use Neon for persistence; Render’s free PostgreSQL offering expires after 30 days and is unsuitable for this plan. [Render free-tier documentation](https://render.com/docs/free), [Neon pricing](https://neon.com/pricing)
-
-If a free provider becomes unavailable or demands a paid plan, preserve the locally runnable release and revise the hosting step. Do not silently switch to a paid service.
-
----
-
-## 6. Required verification scenarios
-
-These scenarios form the acceptance checklist across milestones. Tests must verify observable behaviour rather than duplicate implementation details.
-
-| Area | Required evidence |
-|---|---|
-| Authentication | Valid/invalid credentials, duplicate normalised usernames, password validation, sign-out and password-change invalidation |
-| CSRF | Missing/invalid tokens rejected for login, sign-up, demo creation and authenticated mutations |
-| Account separation | Two registered accounts and two guest accounts cannot read or mutate each other’s notes or folders |
-| Indirect access | Search, pagination, favourites, folder assignment, Trash and restore never expose another user’s records |
-| Rich text | Script elements, unsafe URL schemes, unsupported attributes, malformed/deep/oversized JSON cannot execute or bypass validation |
-| Saving | Persistence after reload, delayed responses, failed requests, rapid edits and stale-version conflicts |
-| Organisation | Folder deletion preserves notes; restoration works after the original folder is removed |
-| Destruction | Active notes cannot be permanently deleted through the Trash-only operation; account deletion removes associated data |
-| Limits | Note/folder/account limits resist simultaneous requests; throttling behaves as documented |
-| Retention | Boundary-time expiry, expired sessions, delayed cleanup and repeated cleanup runs |
-| User experience | Keyboard operation, accessible dialogs, mobile navigation and useful empty/error states |
-| Deployment | Clean setup, migrations, same-origin routing, HTTPS settings, no debug leaks, restart persistence and free-tier cold start |
-
-Additional requirements:
-
-- Use PostgreSQL for database integration tests, including concurrency cases.
-- Exercise critical authentication and ownership paths through actual HTTP requests.
-- Test malformed input by bypassing the frontend.
-- Keep automated tests deterministic; use controlled time for expiry checks.
-- Scan screenshots, traces and reports for credentials or sensitive data before retaining them.
-- Report commands, commit SHA, results and any checks that could not be executed.
-- Do not substitute a coverage percentage for the scenarios above.
-
----
-
-## 7. GitHub workflow and implementer handoff
-
-Follow `guidance.md` throughout.
-
-- [ ] Begin each milestone from current `main` on a `codex/…` branch.
-- [ ] Read the relevant plan section and current repository before editing.
-- [ ] Keep commits small and describe the actual change.
-- [ ] Keep each pull request focused; split a milestone into multiple PRs when necessary.
-- [ ] Include the problem, resulting behaviour, validation and limitations in PR descriptions.
-- [ ] Require a separate review of the actual diff and test evidence before merging.
-- [ ] Update plan checkboxes only when their acceptance criteria have evidence.
-- [ ] Record necessary changes to the plan rather than silently diverging.
-- [ ] Ask the project owner to try completed flows and explain the significant implementation decisions to them.
-- [ ] Escalate architectural or security uncertainty to Astra rather than adding speculative infrastructure.
-
-Use free security tools while the repository is private. GitHub’s private-repository CodeQL scanning requires an eligible paid security arrangement, so it is not a required check here. Keep Actions within the account’s included allowance; use short artifact retention and cancel superseded runs. [GitHub CodeQL availability](https://docs.github.com/en/code-security/reference/code-scanning/troubleshoot-analysis-errors/private-repository-enablement), [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
-
-If branch protection is unavailable on the current free/private repository setup, follow the PR/check workflow manually. Do not purchase a plan to satisfy this document. Repository publication is a separate owner decision.
-
-**Suggested implementation prompt**
-
-> Read guidance.md and plan/plan.md, inspect the current repository, and implement milestone M[number]. Follow its scope, contracts and acceptance criteria. Add meaningful tests as you implement. Run the required checks and inspect the rendered interface where relevant. Do not expand into later milestones. Report changes, validation evidence, remaining issues and any proposed plan changes. Do not mark a task complete without evidence.
-
-**Suggested independent-review prompt**
-
-> Review this milestone against plan/plan.md and its acceptance criteria. Inspect the code and available test evidence. Prioritise correctness, account isolation, authentication, data loss, unsafe content handling and unnecessary complexity. Report actionable findings with locations, impact and reproduction steps where possible. Separate confirmed defects from questions. Do not invent findings to fill a quota or propose unrelated features.
-
----
-
-## 8. Definition of done
-
-Version `v0.1.0` is complete when:
-
-- [ ] All agreed account, note, folder and demo flows work.
-- [ ] Ownership and security boundaries have automated regression tests.
-- [ ] Saving, expiry and error behaviour match this plan.
-- [ ] The interface has been inspected on desktop and mobile.
-- [ ] Required CI and security checks pass.
-- [ ] Independent findings have been resolved or explicitly documented.
-- [ ] The free hosted demo works and local setup is reproducible.
-- [ ] README, screenshots, API documentation and security notes reflect the actual implementation.
-- [ ] The project owner can explain the architecture and demonstrate its main protections.
-- [ ] A release tag points to the reviewed commit.
-
-The portfolio description must reflect the rebuild’s actual dates, implemented features and verified protections. Future capabilities remain in the backlog until they have their own implementation and evidence.
+# Personal Notes — implementation plan for v0.1.0
+
+**Status:** Revised after the ChatGPT and Claude reviews of commit `9184e4f`. This is a specification, not a claim that the app or checks exist. [Planning issue #1](https://github.com/ver1812/personal-notes-demo/issues/1) and [workflow guidance](../guidance.md) cover the planning branch and development process.
+
+**Release demonstration:** A visitor clicks **Try demo**, writes and formats a note, moves it into a folder, reloads, finds it by a word in its body, trashes it and restores it. A second visitor sees a separate workspace. The repository shows the test that proves this separation. Someone who wants a return visit can sign up and sign in instead.
+
+**Why this project:** Rebuild an earlier hobby project as a usable security-focused Python/full-stack portfolio demo. Describe this implementation using its actual release date and verified features. Operators can read the database. Private notes here means the server controls which user can access them. Do not describe this release as a password manager or claim end-to-end encryption or two-factor authentication.
+
+## How to use this plan
+
+Read the product and API contracts once. Then pick **one numbered increment** below; each can be handed to a fresh implementer. Start from the previous increment's merged work and read its PR, not just its checked boxes. Use a GitHub issue, a short-lived `codex/…` branch, focused commits and a reviewed PR. Group adjacent increments in one PR only if the changes remain easy to review. Model choice and independent-review workflow belong in guidance.md.
+
+| Milestone | Ordered increments | Demonstrable result |
+| --- | --- | --- |
+| M1. Foundation and accounts | 1A → 1B → 1C | A free hosted app with working sessions and private account settings |
+| M2. Private writing | 2A → 2B | A user creates a formatted note, reloads it, and cannot overwrite a newer edit silently |
+| M3. Usable demo | 3A → 3B → 3C | The two-minute release demonstration works on desktop and mobile |
+| M4. Evidence and release | 4A → 4B | Reviewed commit, working demo, reproducible setup and tagged release |
+
+**Start here:** finish the documentation PR for #1, then take **1A only**. Product implementation belongs on a new branch from updated main. Do not recreate the repository, close #1 prematurely or run the whole plan on a single instruction to implement an increment.
+
+**Release boundary:** Accounts (including password change/deletion), scoped notes, simple formatting, basic conflict protection, search, one level of folders, Trash/restore, a private guest demo, accessible responsive UI, testing and free deployment are required. Defer favourites, pagination, tablet-specific navigation, custom keyboard shortcuts, extra browser CI, offline drafts, password recovery/email, attachments, tags, sharing and collaboration. Credential storage, MFA and end-to-end encryption require a later design; do not build scaffolding now.
+
+## Product and technical contracts
+
+**Architecture.** One repository, one deployable application, one Postgres database. Django 5.2 LTS + DRF on Python 3.13; React 19 + TypeScript, Vite, React Router, TanStack Query, Tailwind, selected shadcn/ui components and open-source Tiptap 3. Use Node 24, npm and uv with committed lockfiles. Start with PostgreSQL 17 in Compose and CI; match the hosted major. At setup select supported compatible security patches and pin them. Use Gunicorn + WhiteNoise to serve the compiled SPA and API from one origin; use Vite's API proxy in development. No Redis, separate frontend host, email service or background worker.
+
+**Identity and deadlines.** Database-backed Django sessions. Registered usernames: 3–30 ASCII letters, digits or underscores, lowercased and unique; reserve the prefix `demo_`. Passwords: 15–128 characters, spaces/Unicode allowed, common-password and similarity checks, Django Argon2 hasher. Sign-up signs the user in. Password change and account deletion require the current password; change invalidates existing sessions including the current one. Login errors are generic. No forgotten-password recovery. Registered session: fixed 12-hour maximum; registered account: expires 30 days from registration or last successful sign-in. Guest: fresh account with an unusable password, expires 24 hours after creation. Enforce these limits before granting access or extending expiry. Display retention and sample-data guidance before entry. Ending a demo deletes it; closing a tab does not. No guest conversion or shared demo password.
+
+**Data and limits.** Define the custom user before the first migration. User: normalised username, guest flag and expiry. Folder: UUID, owner, trimmed name (1–60, unique per owner ignoring case). Note: UUID, owner, optional folder, title (up to 200 characters), validated editor JSON, derived plain text, timestamps, nullable trash timestamp and integer version. Server assigns ownership and versions. Only an owner's folder can be assigned to their note. Deleting an account removes its data. Deleting a folder preserves all its notes, including trashed ones, in No folder.
+
+- Demo defaults: at most **25 notes including Trash** and **10 folders** per account. A full note quota offers a link to Trash to permanently delete a note; moving it to Trash does not free a slot. Limit note bodies to 10,000 text characters and 64 KiB encoded JSON; reject excessive nesting (>20 levels), node count (>2,000) or total request size (>128 KiB). Limit search to 200 characters.
+- Reserve **50 active registered and 50 active guest accounts** as independently configurable starting limits, not a traffic forecast. Expired accounts occupy neither pool. Serialize admission per pool with a Postgres row lock before counting active accounts and inserting, in one transaction. For note/folder creation lock the owning user row before checking its quota. A simple count followed by an unlocked insert is insufficient.
+- Check expiry on every private request. Use one idempotent cleanup routine, callable as a management command, after migrations at startup and before account admission. Delete expired workspace data in bounded batches and prune expired session/throttle records. Recheck expiry when deleting so a successful renewal cannot be removed by stale cleanup. Access denial is immediate; physical deletion can wait until cleanup. No daily CI job or production database credentials in GitHub Actions.
+- Login: database-backed django-axes for five failed attempts per username/IP pair with 15-minute cooldown. For sign-up and guest creation use a coarse per-IP throttle (starting at three and two creations/hour respectively); bound repeated current-password checks too. Use Django's database cache for coarse throttles, provision its table, and document that throttling is best effort. Trust only the verified provider proxy when determining address/scheme. Do not claim protection from distributed denial of service.
+
+**API.** All endpoints below are under `/api/`; requests and errors are JSON. Use Django's session/CSRF facilities, including explicit CSRF protection on anonymous mutations. Client bootstraps a CSRF token and refreshes it after login. Production session cookies are Secure, HttpOnly and SameSite=Lax; use HTTPS, explicit allowed hosts/origins and no-store on private/session responses. No session tokens or note drafts in persistent browser storage. Strip query strings and credentials from logs under application control; check provider logging separately.
+
+| Resource | Operations and observable behaviour |
+| --- | --- |
+| Health/session | GET health/, auth/csrf/, auth/session/. Health reveals no secrets; session reports signed-in state, account type and expiry. |
+| Accounts | POST auth/signup/, auth/login/, auth/logout/, auth/change-password/; DELETE auth/account/. Deletion requires confirmation in UI and password verification by server. |
+| Demo | POST auth/demo/ creates and seeds a guest in a transaction. An active guest retry resumes that workspace. A signed-in registered user cannot be replaced by demo creation. POST auth/demo/end/ only deletes the current guest. Standard logout ends access; abandoned guest data expires. |
+| Notes | GET/POST notes/, GET/PATCH notes/{id}/; POST notes/{id}/trash/ or restore/; DELETE notes/{id}/ permanently deletes only a trashed note. Trashed notes are read-only except restore/permanent deletion. |
+| Lists | Return at most 25 summaries, newest updated first with UUID tie-break; fetch body only for the opened note. Filter by active/Trash view and optional owned folder. Case-insensitive server-side search matches title **or** derived body text within that view. No page parameter or search service. |
+| Folders | GET/POST folders/, PATCH/DELETE folders/{id}/. Use an explicit null folder for No folder. Restoring a note whose folder disappeared leaves it unfiled. |
+
+Resolve ownership before all object reads, mutation preconditions and relationship checks. Foreign and missing object IDs produce the same 404; lists never return foreign records. Reject attempts to write server-managed fields. Return readable field errors, distinct quota/capacity error codes and 429 with retry information for rate limits. Generate the API schema with drf-spectacular; verify it against implemented routes before release.
+
+**Autosave contract.** Return a strong quoted ETag on note creation/detail and after successful changes that retain the note. Every mutation of an existing note requires its last ETag in If-Match; creation is exempt. Compare the expected version and write/increment atomically under the same transaction. Return 428 for a missing precondition and 412 for a stale one; neither changes data. Folder deletion that changes notes' folder assignment must also advance affected versions. Deletion returns no replacement tag. A GET body and its version must represent the same snapshot.
+
+The editor owns its in-memory draft. Debounce saves about 800 ms; allow one request in flight and coalesce any subsequent edits. An acknowledgement advances the known version, never replaces current text. Refetches and old responses cannot reset a dirty draft or a different open note. On internal navigation flush pending edits; if unsuccessful, remain in the editor with Retry or explicit discard. On conflict stop automatic retries, retain the draft and offer **Copy my text** or **Reload saved version** with confirmation before discard. On expiry allow copying before sign-in; never replay the draft into a different account. Warn on closing a dirty tab when supported. Browser crashes can lose unsaved changes.
+
+**Visual brief.** Personal Notes uses white and cool-grey surfaces, dark slate text, blue accents and system fonts. Design the writing and finding flows together. Full width: navigation (All notes, Folders, Trash, Settings) | note list (search, new note, title/preview/date) | editor (title, folder, compact toolbar, body, save status). Narrow width, including tablets without room for three panes: a list with a labelled view/folder selector → editor with Back and save status. No third layout. Preserve readable line length, visible focus, named buttons, clear error recovery and a usable keyboard path. Light theme only.
+
+## Increment checklists
+
+Complete steps top to bottom. The **exit check** is the evidence to attach to the PR; a screenshot or a model's assertion cannot substitute for a permission or persistence test.
+
+### 1A — Local skeleton, database and CI
+
+**Input:** merged planning baseline. **Output:** a fresh clone runs the same basic stack used by CI.
+
+- [ ] Scaffold backend and frontend, add lockfiles, a safe environment example and ignore rules. Put the custom user model and auth setting in place **before** creating or running initial migrations.
+- [ ] Add Compose app/database services with a named database volume. Build React assets in a multi-stage Docker image. Route recognised SPA paths to the entry document; unknown API routes return JSON 404 and missing static assets return 404.
+- [ ] Expose a minimal health endpoint. Render the workspace shell in desktop and narrow layouts; include labelled placeholders, not pretend working features. Record both views for owner feedback.
+- [ ] Document and run one clean-start command and the migration/test commands. Configure Linux CI for backend tests against Postgres, Python lint, TS checks, frontend build and secret scanning. Give PR jobs read-only permissions and disposable credentials.
+- [ ] **Exit check:** clean build → migrate empty DB → healthy API and rendered shell. Restart Compose without losing a test record. Open a deep SPA link, a missing API route and a missing asset. Attach command results and desktop/mobile shell images.
+
+### 1B — Prove the free deployment path early
+
+**Input:** 1A image. **Output:** a working test URL serving only the skeleton.
+
+- [ ] Verify [Render Free](https://render.com/docs/free) and [Neon Free](https://neon.com/pricing) terms and zero-spend settings at provisioning time. Use free tiers only; use no payment method where an overage cannot otherwise be prevented. If unavailable, keep Compose runnable, report the hosted check as blocked and revisit free hosting. Never substitute a paid tier.
+- [ ] Configure the runtime secret and TLS database connection in the hosting provider, not the image or PR CI. Fail startup on missing production settings or failed migrations. Keep persistent data out of the web service filesystem. Use one Gunicorn worker/two threads as an initial measurement point.
+- [ ] Enable HTTPS, correct host/proxy settings, debug off, a restrictive CSP compatible with the editor, secure response headers, and no exposed admin or browsable API. Document how to deploy a reviewed commit and locate sanitised startup errors.
+- [ ] **Exit check:** verify the actual HTTPS health URL, direct SPA reload and API 404, database persistence across redeploy and a cold start. Record only non-sensitive configuration and observations. Do not advertise an unfinished demo or enable unrestricted sign-up before 1C passes.
+
+### 1C — Registered accounts and real sessions
+
+**Input:** 1A locally; 1B for hosted verification. **Output:** a visitor can create an account, sign out and return to their own empty workspace.
+
+- [ ] Build CSRF/session bootstrap, sign-up/login/logout, expiry enforcement and the registered admission pool. Implement cleanup and expiry now, before enabling public account creation. Add tests with a controlled clock.
+- [ ] Use Django auth/Argon2 and configured password validators. Add Axes, creation/current-password throttles and the database cache. Include password change and confirmed deletion. Do not expose privilege or guest fields in registration.
+- [ ] Wire entry, authentication and settings forms. Disclose sample-data use, the 30-day rule and lack of forgotten-password recovery. Clear queries, editor memory and navigation state on sign-out or account switch.
+- [ ] Test valid and invalid input, normalisation, missing/invalid CSRF on anonymous and authenticated writes, session rotation, password-change invalidation across two sessions, expiry before cleanup, and confirmed deletion.
+- [ ] **Exit check:** repeat sign-up → sign-out → sign-in on the real HTTPS origin using disposable accounts. Verify cookie flags and CSRF failures; check two concurrent legitimate sign-ins against the free instance's memory and latency. Adjust worker concurrency before reducing password-hashing cost. Record measured results and have the auth diff reviewed.
+
+### 2A — Store, validate and retrieve private notes
+
+**Input:** 1C sessions and empty workspace. **Output:** a signed-in user can create and retrieve their own validated note.
+
+- [ ] Migrate the Note model with version, owner, content and derived preview/search text. Default new documents to an empty paragraph with display title “Untitled note”. Use the same default document shape on client and server.
+- [ ] Configure only document, paragraph, text, hard break, h2/h3, ordered/bullet lists and list items, bold, italic and HTTP(S) links. Implement one bounded server-side schema validator that also derives plain text; use shared fixtures for editor round trips. Disallow raw HTML, arbitrary attributes/styles and embeds; strip unsupported formatting on paste. Validate absolute link URLs and render external links safely.
+- [ ] Add owner-scoped create, list, detail and conditional edit endpoints, enforcing request/content/quota limits. Cover note creation under concurrent requests and versioned updates against Postgres. Add server-side title/body search; keep list results small.
+- [ ] **Exit check:** account A saves formatted content; B cannot discover, read or change it, including through search. Invalid editor structures and unsupported links are rejected without persistence. In a simultaneous save with the same ETag, exactly one update succeeds.
+
+### 2B — Write, autosave and recover
+
+**Input:** 2A API and fixtures. **Output:** the first complete writing journey.
+
+- [ ] Build list → create/open → edit flows with the narrow Tiptap toolbar. Distinguish loading, empty workspace and no search results. Search within the current view and discard stale search responses.
+- [ ] Implement the autosave contract above. Show Unsaved, Saving, Saved and Couldn't save with Retry. Folder movement and lifecycle actions in 3A must share the same version handling. On session loss protect the in-memory draft until the person copies or discards it.
+- [ ] Use Vitest for delayed replies, rapid edits, failed saves, background refetch and navigation; use a browser journey for signup → edit → reload → original formatting/content. Test the conflict recovery path when the account already holds 25 notes.
+- [ ] **Exit check:** in two tabs edit the same note. The first accepted edit survives; the second tab explains the conflict and allows copying. Simulate a failed save and recover without retyping. Have a fresh reviewer inspect the ownership and autosave diffs before building on them.
+
+### 3A — Organise and recover notes
+
+**Input:** 2B. **Output:** active, folder and Trash views with consistent behaviour.
+
+- [ ] Migrate Folder and its optional note relationship. Enforce per-owner case-insensitive name uniqueness and the folder quota. Add create/rename/delete and move/unfile actions; verify the destination owner on the server.
+- [ ] Add soft delete, read-only Trash, restore and confirmed permanent deletion from Trash only. Preserve contents and folder on restore when possible. Keep trashed notes hidden from normal lists and search.
+- [ ] Update the client to use these APIs. Flush pending edits before a move/trash action. Make the full-quota message actionable; deleting a folder never frees a note slot.
+- [ ] **Exit check:** move → trash → delete original folder → restore finds the original text in No folder. Verify that A cannot move a note to B's folder or restore/delete B's record. Check both live and trashed notes after folder deletion and verify stale versions cannot reverse that change.
+
+### 3B — One-click isolated guest demo
+
+**Input:** 3A features and 1C admission/cleanup. **Output:** guests use the same application APIs as registered users.
+
+- [ ] Add guest admission to the existing cleanup, pool and session code. Atomically allocate a guest, seed three fictional notes in two folders and issue a session. Failures leave no partial workspace. Guests cannot set a password or use registered-account settings.
+- [ ] Bind “Try demo”, temporary-workspace banner, expiry time and “End demo”. Prevent double submission. Ending a guest deletes only that guest's data; leaving the browser triggers no deletion promise.
+- [ ] Exercise expiry without waiting in real time. Check cleanup twice, a delayed cleanup, an expired account at capacity, and a full registered pool with guest slots remaining. Concurrent creations cannot exceed either pool; when a pool is full, show a useful capacity message.
+- [ ] **Exit check:** two fresh browser contexts receive distinct workspaces. Editing or ending one leaves the other intact. Reload preserves the active guest's work. Signing in cannot resurrect an expired account.
+
+### 3C — Finish the interface and rehearse the demo
+
+**Input:** 3B. **Output:** the entire release demonstration is usable without instructions.
+
+- [ ] Rehearse the opening demo journey on a 1440×900 desktop and 390×844 mobile viewport. Inspect the assembled interface, including realistic long titles, empty folders, Trash, full quota and failed save. Adjust spacing, wrapping and control placement.
+- [ ] Navigate the whole journey by keyboard, including toolbar, dialogs and focus return after deletion. Check labels, contrast, touch targets and status announcements. Ensure the mobile Back action honours pending saves.
+- [ ] Keep Chromium CI for the critical account/writing and guest/organisation journeys. Do a manual smoke test in a second browser or on an actual phone; record which device/browser was used. Do not duplicate backend permission permutations in browser tests.
+- [ ] **Exit check:** ask the owner to try the hosted demo; record observations and fix blocking UX problems. Capture sample-data screenshots that also explain the project when hosting is asleep.
+
+### 4A — Review security and collect evidence
+
+**Input:** assembled release candidate. **Output:** a short assessment tied to a commit and actual test results.
+
+- [ ] Run the API suite on Postgres, editor tests, Chromium journeys, lint/type/build checks, dependency audits (pip-audit against locked dependencies and npm audit), Git history secret scan (Gitleaks) and Django deployment checks with representative production settings. Introduce the relevant audits as dependencies are added; this step verifies the final commit.
+- [ ] Write a one-page threat model: assets, browser/server/database boundaries, which controls enforce privacy and which risks remain. Trace one note read and one write from session to ownership check to database. Record how anonymous CSRF is handled and where rich text is validated.
+- [ ] Have an independent reviewer inspect the implementation and evidence for cross-account access, unsafe editor content, data loss, session expiry and sensitive logging. Verify live cookie/host settings and inspect sanitised logs. Do not publish private notes, credentials, session cookies or unredacted browser traces.
+- [ ] **Exit check:** fix confirmed material findings, add regression tests where appropriate and rerun affected checks. Record results, limitations and reasons for any accepted finding. Optional static or passive scans do not replace these tests or block release just because they have not been added.
+
+### 4B — Release and hand the project to a reviewer
+
+**Input:** 4A candidate and resolved material findings. **Output:** v0.1.0 and a reproducible demonstration.
+
+- [ ] Verify the README from a clean checkout: purpose, actual stack, sample-data screenshots, free hosted URL/cold-start note, single-command Compose setup, test commands and security limitations. Describe the earlier hobby project and date this rebuild accurately.
+- [ ] Deploy the reviewed SHA; verify persistence across redeploy. From a clean browser run the opening demo and end the guest session. Confirm anonymous and signed-in error responses are safe and useful. Confirm local setup works even when hosting is unavailable.
+- [ ] Have a fresh final reviewer compare the running app, threat model and tests with this plan. For interview preparation, the owner writes a short explanation of a design choice (ownership, conflict detection or guest isolation) and can show the corresponding test.
+- [ ] **Exit check:** tag the accepted commit v0.1.0; record SHA, demo URL, checks, known limitations and backlog in the release. Repository visibility remains the owner's decision. If private, arrange reviewer access or supply the demo and walkthrough; never imply a private source link is publicly viewable.
+
+## PR handoff for the next implementer
+
+> Read guidance.md and plan/plan.md. Implement increment **[ID]** only. Check the predecessor's PR and current branch first. Follow the shared contracts, execute the steps in order, and run the exit check against the actual result. If an external dependency is unavailable, finish independent local work and identify exactly which verification remains open. Report the issue/branch/commit, changed behaviour, commands and results, one way I can try it, and what the next increment can rely on. Leave later features and unverified boxes untouched.
+
+For a review, give the reviewer the increment ID, diff, commit and check results. Ask for concrete defects and the smallest fix. Resolve material issues before merging; keep routine review in the PR. Check boxes when backed by evidence. Use free CI allowances; if branch protection or scanners require a paid plan, keep the same review discipline manually.
+
+## Review decisions
+
+| Decision | Reason |
+| --- | --- |
+| Keep the Python/React architecture, real guest workspaces, folders, Trash and formatted editor | These make a useful product and exercise the same backend a reviewer is evaluating. Favourites can wait. |
+| Drop pagination; retain server search | At 25 notes including Trash there is no second page. Searching only the summaries in the browser would miss body matches. |
+| Retain conditional saves; drop “save conflict as new note” | Two tabs can lose work without version checks. Copy/reload works even at quota without a merge system. |
+| Keep 24-hour guests and disclosed 30-day temporary registrations; split admission pools | Matches the free-demo agreement. Registered sign-ups should not consume all visitor slots. |
+| Deploy early and clean up on use | Verify the actual host rather than discovering proxy/TLS/memory issues at release. One cleanup routine avoids CI maintenance secrets. |
+| Keep targeted tests and independent reviews; remove repeated gates and model assignments from this file | The goal is evidence the owner can explain. Extra scanners, browser matrices and process documents are optional. |
