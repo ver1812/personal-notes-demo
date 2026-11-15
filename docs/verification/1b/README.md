@@ -3,9 +3,10 @@
 [Issue #5](https://github.com/ver1812/personal-notes-demo/issues/5) ·
 Branch: `codex/5-production-runtime` · Base: merged 1A PR #4 / `9d59d7a`.
 
-**1B is not complete.** The owner required a stop before deployment or authentication.
-No provider account/resources/secrets/payment settings were changed. No actual HTTPS
-origin exists for this increment. The plan's 1B checkboxes remain open.
+**1B is not complete.** The owner has now authorised deployment to finish 1B.
+Provider account access is pending. No provider account/resources/secrets/payment
+settings were changed and no actual HTTPS origin exists yet. The plan's 1B checkboxes
+remain open. Authentication remains outside this increment.
 
 ## Executed local evidence — 15 November 2026
 

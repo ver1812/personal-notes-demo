@@ -1,8 +1,9 @@
 # 1B runtime and future deployment runbook
 
-**Status: prepared and tested locally, not deployed.** The owner explicitly requested
-a stop before deployment and authentication. No provider account, resource, secret,
-payment method or production database has been created or changed.
+**Status: deployment authorised, provider access pending.** The owner subsequently
+requested completion of 1B, including free hosting and the hosted exit check.
+Authentication remains out of scope. No provider account, resource, secret, payment
+method or production database has been created or changed yet.
 
 ## Free-tier review — 15 November 2026
 
@@ -96,12 +97,23 @@ Admin and browsable API routes remain absent.
    repository Dockerfile; no separate frontend host, disk, worker or build secrets.
 3. Set the health path to `/api/health/` and confirm the external hostname, runtime
    port and proxy policy. Do not expose the skeleton as a finished demo or enable
-   sign-up. Creating a service can deploy immediately: this step requires a later
-   explicit deployment instruction.
+   sign-up. Creating a service can deploy immediately; verify Free-tier billing controls
+   before creating it.
 4. Deploy the reviewed SHA manually, then execute the hosted checklist below. A local
    check or simulated forwarded-header request cannot replace it.
 
 ## Hosted 1B exit check — outstanding
+
+After provisioning, run the read-only origin checks and save their output:
+
+```sh
+python3 scripts/hosted_check.py https://ACTUAL-SERVICE.onrender.com
+```
+
+The command validates HTTPS certificates and tests health, SPA assets, API/asset
+404s, security headers, HTTP redirects and spoofed forwarding headers. It does not
+replace the database, redeploy, billing or cold-start checks below.
+
 
 - [ ] Record reviewed SHA, actual HTTPS origin and non-sensitive provider configuration.
 - [ ] Verify HTTPS health, certificate validity and HTTP redirection at the real edge.
