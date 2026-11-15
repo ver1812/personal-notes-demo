@@ -37,7 +37,7 @@ for (const [name, width, height] of [['desktop', 1440, 900], ['mobile', 390, 844
   const metrics = JSON.parse(layout.result.value);
   if (metrics.width !== width || metrics.contentWidth > width || !metrics.placeholderDisabled) throw new Error(JSON.stringify(metrics));
   const shot = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-  await writeFile(`evidence/1a/${name}.png`, Buffer.from(shot.data, 'base64'));
+  await writeFile(`docs/verification/1a/${name}.png`, Buffer.from(shot.data, 'base64'));
   console.log(`PASS ${name}:`, metrics);
 }
 socket.close();

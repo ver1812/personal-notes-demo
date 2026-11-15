@@ -67,7 +67,7 @@ Complete steps top to bottom. The **exit check** is the evidence to attach to th
 - [x] Document and run one clean-start command and the migration/test commands. Configure Linux CI for backend tests against Postgres, Python lint, TS checks, frontend build and secret scanning. Give PR jobs read-only permissions and disposable credentials.
 - [x] **Exit check:** clean build → migrate empty DB → healthy API and rendered shell. Restart Compose without losing a test record. Open a deep SPA link, a missing API route and a missing asset. Attach command results and desktop/mobile shell images.
 
-Evidence for 1A: [commands, results and desktop/mobile captures](../evidence/1a/README.md). Independent PR review remains required before merge.
+Evidence for 1A: [commands, results and desktop/mobile captures](../docs/verification/1a/README.md). Independent PR review remains required before merge.
 
 ### 1B — Prove the free deployment path early
 

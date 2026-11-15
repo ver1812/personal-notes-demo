@@ -2,6 +2,29 @@
 
 A security-focused Python/full-stack portfolio project. Increment 1A provides a local Django/Postgres application and responsive React workspace preview. The shell has labelled placeholders; accounts, authentication, note storage and deployment are future increments. Use fictional sample data only.
 
+## Repository layout
+
+```text
+backend/
+  manage.py            Django command entry point
+  src/
+    accounts/          Custom user and migrations
+    config/            Django settings, URLs and WSGI
+    core/              Health endpoint and backend tests
+frontend/
+  src/                 React components and styles
+scripts/               Local verification and screenshot tools
+docs/verification/1a/  Concise milestone evidence and screenshots
+plan/                  Implementation source of truth
+.github/workflows/     Linux CI
+artifacts/             Generated logs (ignored by Git)
+```
+
+Root files configure dependencies, containers and the shared workflow. Backend tests stay
+beside the Django app they exercise. Build output, caches, local environment files and raw
+logs are ignored. CI retains raw logs as downloadable workflow artifacts; checked-in
+verification documents keep the commands, outcomes and selected screenshots.
+
 ## Try it locally
 
 Prerequisite: Docker Desktop (or Docker Engine with Compose v2) running. From a fresh clone:
@@ -49,4 +72,4 @@ This builds without cache, starts an empty database in a unique disposable Compo
 
 Linux CI runs backend tests against Postgres 17, migration drift, Ruff, TypeScript, production build, npm audit and full-history Gitleaks. PR permissions are read-only; database credentials are disposable. Dependency lockfiles are committed. Future account/expiry/security controls are not claimed by this increment.
 
-See [1A evidence and screenshots](evidence/1a/README.md), [implementation plan](plan/plan.md) and [workflow guidance](guidance.md). Each increment uses an issue, feature branch and reviewed PR; independent review remains necessary before merge.
+See [1A evidence and screenshots](docs/verification/1a/README.md), [implementation plan](plan/plan.md) and [workflow guidance](guidance.md). Each increment uses an issue, feature branch and reviewed PR; independent review remains necessary before merge.

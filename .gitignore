@@ -7,3 +7,5 @@ node_modules/
 frontend/dist/
 backend/staticfiles/
 .DS_Store
+artifacts/
+backend/spa/
