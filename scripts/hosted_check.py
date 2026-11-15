@@ -9,6 +9,8 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
+HEALTH_PATH = "/api/health/"
+
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, request, response, code, message, headers, new_url):
@@ -31,12 +33,17 @@ def main():
     ):
         parser.error("Use an HTTPS origin without credentials, query strings or a path")
     base = f"https://{origin.netloc}"
-    opener = urllib.request.build_opener(
-        NoRedirect(), urllib.request.HTTPSHandler(context=ssl.create_default_context())
-    )
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.load_default_certs()
+    context.verify_mode = ssl.CERT_REQUIRED
+    context.check_hostname = True
+    opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=context))
 
     def request(path, status=200, headers=None, https=True):
-        url = (base if https else f"http://{origin.netloc}") + path
+        # Deliberately probe HTTP only to assert that the real edge redirects to HTTPS.
+        url = (
+            base if https else f"http://{origin.netloc}"  # NOSONAR: deliberate HTTP-to-HTTPS test
+        ) + path
         started = time.monotonic()
         try:
             response = opener.open(urllib.request.Request(url, headers=headers or {}), timeout=120)
@@ -58,7 +65,7 @@ def main():
         assert "script-src 'self'" in csp and "frame-ancestors 'none'" in csp
         assert "unsafe-inline" not in csp and "unsafe-eval" not in csp
 
-    headers, body = request("/api/health/")
+    headers, body = request(HEALTH_PATH)
     assert json.loads(body) == {"status": "ok"}
     assert headers.get("Cache-Control") == "no-store"
     secure_headers(headers)
@@ -79,7 +86,7 @@ def main():
     request("/admin/", 404)
     for proto in ["http", "https,http", "nonsense"]:
         request(
-            "/api/health/",
+            HEALTH_PATH,
             headers={
                 "X-Forwarded-Proto": proto,
                 "X-Forwarded-Host": "untrusted.invalid",
@@ -87,8 +94,8 @@ def main():
             },
         )
     # The edge must redirect HTTP even when the caller claims forwarded HTTPS.
-    headers, _ = request("/api/health/", 301, {"X-Forwarded-Proto": "https"}, https=False)
-    assert headers.get("Location") == base + "/api/health/"
+    headers, _ = request(HEALTH_PATH, 301, {"X-Forwarded-Proto": "https"}, https=False)
+    assert headers.get("Location") == base + HEALTH_PATH
     print("PASS real-origin HTTP checks (certificate validation enabled)", flush=True)
     print(
         "Still verify provider billing, database TLS, redeploy persistence "

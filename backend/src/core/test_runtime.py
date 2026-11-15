@@ -2,11 +2,13 @@ import io
 import logging
 import os
 import runpy
+import ssl
 import subprocess
 import sys
 import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from config.runtime import configuration
@@ -84,7 +86,7 @@ class RuntimeConfigurationTests(SimpleTestCase):
             db["OPTIONS"],
             {
                 "sslmode": "verify-full",
-                "sslrootcert": "system",
+                "sslrootcert": ssl.get_default_verify_paths().cafile,
                 "channel_binding": "require",
                 "connect_timeout": 10,
             },
@@ -95,6 +97,13 @@ class RuntimeConfigurationTests(SimpleTestCase):
         self.assertTrue(config["SESSION_COOKIE_HTTPONLY"])
         self.assertTrue(config["CSRF_COOKIE_SECURE"])
         self.assertEqual(config["SESSION_COOKIE_SAMESITE"], "Lax")
+
+    def test_missing_system_ca_bundle_fails_closed(self):
+        with patch(
+            "config.runtime.ssl.get_default_verify_paths", return_value=SimpleNamespace(cafile=None)
+        ):
+            with self.assertRaises(ImproperlyConfigured):
+                configuration(production_env())
 
     def test_real_django_deployment_checks_pass_without_database_credentials_in_ci(self):
         result = subprocess.run(

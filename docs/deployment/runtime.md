@@ -45,7 +45,9 @@ arguments, a committed environment file, a PR or GitHub Actions secrets:
 | `DATABASE_URL` | PostgreSQL 17 URI with `sslmode=verify-full&channel_binding=require` |
 | `PORT` | Provider HTTP listening port; defaults to 8000 |
 
-Database CA verification defaults to `sslrootcert=system`. A deliberately provisioned
+Database CA verification resolves the image OS CA bundle explicitly (also when the
+URL says `sslrootcert=system`). The binary driver's bundled OpenSSL defaults may differ
+from the OS store, so a missing system CA bundle fails startup. A deliberately provisioned
 CA file can instead be supplied via `sslrootcert` for a private CA (used by the local
 check). Certificate and hostname verification cannot be downgraded. Neon recommends
 [verify-full TLS](https://neon.com/docs/connect/connect-securely); its public certificate

@@ -8,6 +8,8 @@ import time
 import uuid
 from pathlib import Path
 
+CONTAINER_PYTHON = ".venv/bin/python"
+
 
 def command(*args, check=True, quiet=False):
     return subprocess.run(
@@ -17,6 +19,28 @@ def command(*args, check=True, quiet=False):
         stdout=subprocess.PIPE if quiet else None,
         stderr=subprocess.STDOUT if quiet else None,
     )
+
+
+def wait_for_database(db_name):
+    for _ in range(60):
+        result = command(
+            "docker",
+            "exec",
+            db_name,
+            "pg_isready",
+            "-h",
+            "127.0.0.1",
+            "-U",
+            "notes",
+            "-d",
+            "notes",
+            check=False,
+            quiet=True,
+        )
+        if result.returncode == 0:
+            return
+        time.sleep(1)
+    raise RuntimeError("Disposable TLS database did not become ready")
 
 
 def main():
@@ -131,26 +155,7 @@ def main():
                 "-c ssl_cert_file=/tmp/server.crt -c ssl_key_file=/tmp/server.key",
                 quiet=True,
             )
-            for _ in range(60):
-                result = command(
-                    "docker",
-                    "exec",
-                    db_name,
-                    "pg_isready",
-                    "-h",
-                    "127.0.0.1",
-                    "-U",
-                    "notes",
-                    "-d",
-                    "notes",
-                    check=False,
-                    quiet=True,
-                )
-                if result.returncode == 0:
-                    break
-                time.sleep(1)
-            else:
-                raise RuntimeError("Disposable TLS database did not become ready")
+            wait_for_database(db_name)
             run = [
                 "docker",
                 "run",
@@ -165,7 +170,7 @@ def main():
             command(
                 *run,
                 image,
-                ".venv/bin/python",
+                CONTAINER_PYTHON,
                 "backend/manage.py",
                 "check",
                 "--deploy",
@@ -237,7 +242,7 @@ assert 'max-age=31536000' in response.headers['Strict-Transport-Security']
                     "docker",
                     "exec",
                     app_name,
-                    ".venv/bin/python",
+                    CONTAINER_PYTHON,
                     "-c",
                     probe,
                     check=False,
@@ -258,7 +263,7 @@ print('PASS real verified-TLS database connection')
                 "docker",
                 "exec",
                 app_name,
-                ".venv/bin/python",
+                CONTAINER_PYTHON,
                 "backend/manage.py",
                 "shell",
                 "-c",
