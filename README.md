@@ -1,6 +1,6 @@
 # Personal Notes Demo
 
-A security-focused Python/full-stack portfolio project. Increment 1A provides a local Django/Postgres application and responsive React workspace preview. The shell has labelled placeholders; accounts, authentication, note storage and deployment are future increments. Use fictional sample data only.
+A security-focused Python/full-stack portfolio project. Increment 1A provides a local Django/Postgres application and responsive React workspace preview. The 1B branch prepares a production runtime locally; no service has been deployed. The shell has labelled placeholders; accounts, authentication, note storage and deployment are future increments. Use fictional sample data only.
 
 ## Repository layout
 
@@ -14,7 +14,8 @@ backend/
 frontend/
   src/                 React components and styles
 scripts/               Local verification and screenshot tools
-docs/verification/1a/  Concise milestone evidence and screenshots
+docs/verification/     Milestone evidence and screenshots
+docs/deployment/       Reviewed-commit deployment runbook (not executed)
 plan/                  Implementation source of truth
 .github/workflows/     Linux CI
 artifacts/             Generated logs (ignored by Git)
@@ -73,3 +74,24 @@ This builds without cache, starts an empty database in a unique disposable Compo
 Linux CI runs backend tests against Postgres 17, migration drift, Ruff, TypeScript, production build, npm audit and full-history Gitleaks. PR permissions are read-only; database credentials are disposable. Dependency lockfiles are committed. Future account/expiry/security controls are not claimed by this increment.
 
 See [1A evidence and screenshots](docs/verification/1a/README.md), [implementation plan](plan/plan.md) and [workflow guidance](guidance.md). Each increment uses an issue, feature branch and reviewed PR; independent review remains necessary before merge.
+
+## Production runtime preparation (1B)
+
+Normal Compose usage is unchanged. To verify the production runtime locally, install
+host Python 3 and OpenSSL, keep Docker running, then use:
+
+```sh
+python3 scripts/runtime_check.py
+```
+
+This creates only disposable local containers, a temporary certificate authority and
+random test credentials. It checks production startup, verified Postgres TLS, rejected
+certificate/hostname mismatches, safe startup failures and security headers, then
+cleans up its containers, network, image and temporary secrets. It neither connects to
+a provider nor completes the actual hosted 1B exit check.
+
+See [runtime/deployment runbook](docs/deployment/runtime.md) and
+[1B evidence and outstanding checks](docs/verification/1b/README.md). Production
+settings are documented in `.env.production.example`; real values belong only in the
+provider's runtime secret configuration. Leave deployment and account features for
+separately authorised work.

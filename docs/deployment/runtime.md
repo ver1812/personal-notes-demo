@@ -1,0 +1,131 @@
+# 1B runtime and future deployment runbook
+
+**Status: prepared and tested locally, not deployed.** The owner explicitly requested
+a stop before deployment and authentication. No provider account, resource, secret,
+payment method or production database has been created or changed.
+
+## Free-tier review — 15 November 2026
+
+This is a documentation review, not verification of the owner's account or the terms
+at provisioning time. Recheck these pages and actual dashboard settings before any
+future provisioning:
+
+- [Render Free](https://render.com/docs/free) documents free web services, 750 monthly
+  instance-hours and suspension at that limit. Idle services sleep after 15 minutes;
+  wake-up can take about a minute. Filesystem changes are ephemeral. Free Render
+  Postgres expires after 30 days, so the intended durable database remains Neon.
+- Render can charge bandwidth/build overages when a payment method is present.
+  Without one, services/builds are suspended at their respective limits. Use an account
+  with **no payment method**; a build spending limit alone does not cover bandwidth.
+  If that cannot be verified, stop. Do not substitute paid resources.
+- [Neon pricing](https://neon.com/pricing) currently advertises a $0 Free plan, no credit
+  card requirement and no time limit, including 100 CU-hours and 1 GB per project.
+  Keep the project on Free with no payment method or paid upgrade. Confirm the actual
+  limits, hard-stop behaviour, region and PostgreSQL 17 selection before provisioning.
+
+The owner's actual billing state and zero-spend controls remain unverified. External
+traffic thresholds, quota exhaustion and sleeping services can interrupt a free demo.
+
+## Runtime contract
+
+The image defaults to `DJANGO_ENV=local` when no mode is set. Compose provides only
+local disposable values. On Render (`RENDER` set), startup refuses local mode. Set all
+production variables explicitly in provider runtime settings, never in Docker build
+arguments, a committed environment file, a PR or GitHub Actions secrets:
+
+| Variable | Requirement |
+| --- | --- |
+| `DJANGO_ENV` | `production` |
+| `DJANGO_SECRET_KEY` | Fresh generated secret, at least 50 characters; never a local/build value |
+| `DJANGO_ALLOWED_HOSTS` | Comma-separated exact service/custom hostnames; no schemes or wildcards |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Explicit HTTPS origins for those same hosts, no path or wildcard |
+| `DJANGO_TRUSTED_PROXY_CIDRS` | Verified immediate proxy peer ranges; never `0.0.0.0/0` or `::/0` |
+| `DATABASE_URL` | PostgreSQL 17 URI with `sslmode=verify-full&channel_binding=require` |
+| `PORT` | Provider HTTP listening port; defaults to 8000 |
+
+Database CA verification defaults to `sslrootcert=system`. A deliberately provisioned
+CA file can instead be supplied via `sslrootcert` for a private CA (used by the local
+check). Certificate and hostname verification cannot be downgraded. Neon recommends
+[verify-full TLS](https://neon.com/docs/connect/connect-securely); its public certificate
+chain should validate with the image's system CA store. This still needs verification
+against the actual Neon endpoint. Database URLs, passwords and keys must never be
+copied into verification records.
+
+`backend/start.py` validates settings, runs Django deployment checks in production,
+then migrations, and starts Gunicorn only if all succeeded. Gunicorn uses one worker,
+two threads and the provider's `PORT`. Application data lives in Postgres; the web
+container holds only built assets and disposable runtime files. No SQLite fallback or
+web-service data volume is supported.
+
+## HTTPS and proxy boundary
+
+[Render documents managed TLS and HTTP-to-HTTPS redirection](https://render.com/docs/tls).
+The app also redirects HTTP and enables HSTS, Secure session/CSRF cookie settings,
+HttpOnly/SameSite=Lax session settings, nosniff, no-referrer, frame denial and a
+restrictive CSP. The HSTS preload directive does not register a domain in a preload list.
+No session or authentication endpoints are introduced by this increment.
+
+Gunicorn forwarding trust is disabled. The outer Django middleware trusts only the
+immediate peer in configured CIDRs and only a single exact `https`/`http` protocol
+value. It discards forwarded host/client-address headers. Untrusted or ambiguous
+protocol headers cannot bypass HTTPS redirects.
+
+**Before configuring Render proxy trust**, obtain current provider guarantees for
+immediate peer addresses, header replacement and reachability. Verify that public
+clients cannot reach Gunicorn directly and that the edge strips/replaces any
+client-supplied forwarding headers. Use only verified ranges; do not guess them or
+copy the local loopback test range. If Render cannot provide a suitable trust boundary,
+keep hosted verification blocked and reconcile the configuration before deployment.
+[Django's proxy warning](https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header)
+explains why merely receiving a forwarded header is insufficient.
+
+The CSP permits same-origin scripts, styles, fonts and API calls; blocks inline
+scripts/styles, embeds and images; and denies framing and foreign form submissions.
+It matches the existing compiled shell and the planned semantic editor content.
+Tiptap integration must be checked when implemented; no compatibility claim is made
+for editor components that are not installed yet. API responses use `no-store`.
+Admin and browsable API routes remain absent.
+
+## Future deployment procedure — not executed
+
+1. Review the exact commit and finish the free-tier/proxy checks above. Select a single
+   Render **Free** Docker web service and a Neon **Free** PostgreSQL 17 project in
+   compatible regions. Do not add a card or enable a paid tier.
+2. Configure runtime variables from `.env.production.example` using provider secrets.
+   Keep automatic deploys disabled; choose the reviewed commit explicitly. Use the
+   repository Dockerfile; no separate frontend host, disk, worker or build secrets.
+3. Set the health path to `/api/health/` and confirm the external hostname, runtime
+   port and proxy policy. Do not expose the skeleton as a finished demo or enable
+   sign-up. Creating a service can deploy immediately: this step requires a later
+   explicit deployment instruction.
+4. Deploy the reviewed SHA manually, then execute the hosted checklist below. A local
+   check or simulated forwarded-header request cannot replace it.
+
+## Hosted 1B exit check — outstanding
+
+- [ ] Record reviewed SHA, actual HTTPS origin and non-sensitive provider configuration.
+- [ ] Verify HTTPS health, certificate validity and HTTP redirection at the real edge.
+- [ ] Reload a deep SPA link; verify API JSON 404 and missing-asset 404.
+- [ ] Verify CSP/security headers on HTML, assets and API errors; test spoofed forwarding
+      headers at the real edge and confirm peer trust.
+- [ ] Verify actual Neon database TLS/certificate validation and PostgreSQL major 17.
+- [ ] Insert a disposable internal fixture; redeploy the same reviewed application and
+      prove the record survives without web-service filesystem persistence.
+- [ ] Allow the free service to sleep; measure a real cold start and recheck the fixture.
+- [ ] Confirm startup logs are sanitised and inspect provider-managed logs separately.
+
+## Locating safe startup errors
+
+Use the provider's service logs/deploy events (or `docker compose logs app` locally).
+The entrypoint emits only fixed phases: `startup configuration invalid`,
+`startup deployment checks failed`, `startup migration failed`, or
+`startup migrations completed`. Failed configuration/checks/migrations exit nonzero;
+no worker is started. Raw subprocess error output is suppressed. Django/Gunicorn
+formatters omit request text, query strings, credentials and exception values;
+Gunicorn access logging is off. This sacrifices traceback detail deliberately.
+
+To investigate, reproduce the phase against a disposable local database using the
+same code/configuration shape and the checked-in tests. Do not turn on production
+DEBUG or publish environment dumps, raw connection errors, browser traces or keys.
+Provider-managed access/build logs are outside this formatter policy and have not
+been inspected; record that verification during the actual hosted check.

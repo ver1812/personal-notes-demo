@@ -7,3 +7,4 @@ frontend/dist
 docs
 artifacts
 backend/spa
+.env.production

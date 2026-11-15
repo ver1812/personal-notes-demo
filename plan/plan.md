@@ -73,6 +73,13 @@ Evidence for 1A: [commands, results and desktop/mobile captures](../docs/verific
 
 **Input:** 1A image. **Output:** a working test URL serving only the skeleton.
 
+**Current scope restriction:** the owner requested local preparation only and a stop before
+deployment or authentication. Runtime preparation and local evidence are tracked in
+[issue #5](https://github.com/ver1812/personal-notes-demo/issues/5) and
+[1B verification](../docs/verification/1b/README.md). Provisioning-time checks, actual
+provider configuration and the hosted exit check remain open; local tests do not
+complete this increment.
+
 - [ ] Verify [Render Free](https://render.com/docs/free) and [Neon Free](https://neon.com/pricing) terms and zero-spend settings at provisioning time. Use free tiers only; use no payment method where an overage cannot otherwise be prevented. If unavailable, keep Compose runnable, report the hosted check as blocked and revisit free hosting. Never substitute a paid tier.
 - [ ] Configure the runtime secret and TLS database connection in the hosting provider, not the image or PR CI. Fail startup on missing production settings or failed migrations. Keep persistent data out of the web service filesystem. Use one Gunicorn worker/two threads as an initial measurement point.
 - [ ] Enable HTTPS, correct host/proxy settings, debug off, a restrictive CSP compatible with the editor, secure response headers, and no exposed admin or browsable API. Document how to deploy a reviewed commit and locate sanitised startup errors.

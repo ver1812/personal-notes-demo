@@ -108,9 +108,11 @@ jobs:
         run: |
           mkdir -p artifacts/ci
           python3 scripts/exit_check.py 2>&1 | tee artifacts/ci/exit-check.log
+      - name: Local production runtime and verified database TLS
+        run: python3 scripts/runtime_check.py 2>&1 | tee artifacts/ci/runtime-check.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: compose-exit-check
-          path: artifacts/ci/exit-check.log
+          path: artifacts/ci/*check.log
           retention-days: 14
