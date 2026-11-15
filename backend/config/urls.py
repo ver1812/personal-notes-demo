@@ -1,10 +1,12 @@
 from core.views import health
+from django.conf import settings
 from django.http import FileResponse, HttpResponseNotFound, JsonResponse
 from django.urls import path, re_path
+from django.views.decorators.csrf import csrf_exempt
 
-from . import settings
 
-
+# Unmatched routes cannot mutate data; return the same JSON 404 for every method.
+@csrf_exempt
 def api_not_found(request, **kwargs):
     return JsonResponse({"detail": "Not found."}, status=404)
 

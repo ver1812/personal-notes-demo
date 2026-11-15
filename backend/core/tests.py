@@ -4,7 +4,7 @@ from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 
@@ -17,6 +17,9 @@ class SkeletonTests(TestCase):
     def test_unknown_api_paths_return_json(self):
         for route in ["/api", "/api/missing/", "/api/auth/login/"]:
             response = self.client.get(route)
+            self.assertEqual(response.status_code, 404)
+            self.assertEqual(response.json(), {"detail": "Not found."})
+            response = Client(enforce_csrf_checks=True).post(route, {})
             self.assertEqual(response.status_code, 404)
             self.assertEqual(response.json(), {"detail": "Not found."})
 
