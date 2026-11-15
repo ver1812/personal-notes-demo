@@ -1,0 +1,116 @@
+name: CI
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12-bookworm@sha256:40865bc877a289da75963d97d72b59633f639fc5af7a4e856bfa3714cae5b536
+        env:
+          POSTGRES_DB: notes_ci
+          POSTGRES_USER: notes_ci
+          POSTGRES_PASSWORD: disposable-ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U notes_ci -d notes_ci"
+          --health-interval 2s --health-timeout 5s --health-retries 30
+    env:
+      DJANGO_SECRET_KEY: disposable-ci-only
+      POSTGRES_DB: notes_ci
+      POSTGRES_USER: notes_ci
+      POSTGRES_PASSWORD: disposable-ci-only
+      POSTGRES_HOST: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13.18'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.10.9'
+      - name: Backend checks
+        run: |
+          mkdir -p artifacts/ci
+          {
+            uv sync --frozen &&
+            uv run ruff check . &&
+            uv run ruff format --check . &&
+            uv run backend/manage.py makemigrations --check --dry-run &&
+            uv run backend/manage.py migrate --noinput &&
+            uv run backend/manage.py test core --verbosity 2
+          } 2>&1 | tee artifacts/ci/backend.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-checks
+          path: artifacts/ci/backend.log
+          retention-days: 14
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Frontend checks
+        run: |
+          mkdir -p ../artifacts/ci
+          {
+            npm ci &&
+            npm run check &&
+            npm run build &&
+            npm audit --audit-level=high
+          } 2>&1 | tee ../artifacts/ci/frontend.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-checks
+          path: artifacts/ci/frontend.log
+          retention-days: 14
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan complete Git history (no service credentials)
+        run: |
+          mkdir -p artifacts/ci
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.0@sha256:691af3c7c5a48b16f187ce3446d5f194838f91238f27270ed36eef6359a574d9 git /repo --redact --verbose 2>&1 | tee artifacts/ci/secrets.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: secret-scan
+          path: artifacts/ci/secrets.log
+          retention-days: 14
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Clean Compose build, routes and database persistence
+        run: |
+          mkdir -p artifacts/ci
+          python3 scripts/exit_check.py 2>&1 | tee artifacts/ci/exit-check.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: compose-exit-check
+          path: artifacts/ci/exit-check.log
+          retention-days: 14

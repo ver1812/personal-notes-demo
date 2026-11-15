@@ -61,11 +61,13 @@ Complete steps top to bottom. The **exit check** is the evidence to attach to th
 
 **Input:** merged planning baseline. **Output:** a fresh clone runs the same basic stack used by CI.
 
-- [ ] Scaffold backend and frontend, add lockfiles, a safe environment example and ignore rules. Put the custom user model and auth setting in place **before** creating or running initial migrations.
-- [ ] Add Compose app/database services with a named database volume. Build React assets in a multi-stage Docker image. Route recognised SPA paths to the entry document; unknown API routes return JSON 404 and missing static assets return 404.
-- [ ] Expose a minimal health endpoint. Render the workspace shell in desktop and narrow layouts; include labelled placeholders, not pretend working features. Record both views for owner feedback.
-- [ ] Document and run one clean-start command and the migration/test commands. Configure Linux CI for backend tests against Postgres, Python lint, TS checks, frontend build and secret scanning. Give PR jobs read-only permissions and disposable credentials.
-- [ ] **Exit check:** clean build → migrate empty DB → healthy API and rendered shell. Restart Compose without losing a test record. Open a deep SPA link, a missing API route and a missing asset. Attach command results and desktop/mobile shell images.
+- [x] Scaffold backend and frontend, add lockfiles, a safe environment example and ignore rules. Put the custom user model and auth setting in place **before** creating or running initial migrations.
+- [x] Add Compose app/database services with a named database volume. Build React assets in a multi-stage Docker image. Route recognised SPA paths to the entry document; unknown API routes return JSON 404 and missing static assets return 404.
+- [x] Expose a minimal health endpoint. Render the workspace shell in desktop and narrow layouts; include labelled placeholders, not pretend working features. Record both views for owner feedback.
+- [x] Document and run one clean-start command and the migration/test commands. Configure Linux CI for backend tests against Postgres, Python lint, TS checks, frontend build and secret scanning. Give PR jobs read-only permissions and disposable credentials.
+- [x] **Exit check:** clean build → migrate empty DB → healthy API and rendered shell. Restart Compose without losing a test record. Open a deep SPA link, a missing API route and a missing asset. Attach command results and desktop/mobile shell images.
+
+Evidence for 1A: [commands, results and desktop/mobile captures](../docs/verification/1a/README.md). Independent PR review remains required before merge.
 
 ### 1B — Prove the free deployment path early
 

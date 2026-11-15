@@ -1,20 +1,75 @@
 # Personal Notes Demo
 
-A personal notes web application being developed as a security-focused full-stack portfolio project.
+A security-focused Python/full-stack portfolio project. Increment 1A provides a local Django/Postgres application and responsive React workspace preview. The shell has labelled placeholders; accounts, authentication, note storage and deployment are future increments. Use fictional sample data only.
 
-The intended first version will let users sign up, sign in, and manage their own private notes through a polished, responsive interface. This is a portfolio demo, not a public service for storing sensitive information.
+## Repository layout
 
-## Current status
+```text
+backend/
+  manage.py            Django command entry point
+  src/
+    accounts/          Custom user and migrations
+    config/            Django settings, URLs and WSGI
+    core/              Health endpoint and backend tests
+frontend/
+  src/                 React components and styles
+scripts/               Local verification and screenshot tools
+docs/verification/1a/  Concise milestone evidence and screenshots
+plan/                  Implementation source of truth
+.github/workflows/     Linux CI
+artifacts/             Generated logs (ignored by Git)
+```
 
-The base application plan incorporates two independent reviews. It breaks the first release into ten ordered implementation increments, each with an exit check. Application development has not started.
+Root files configure dependencies, containers and the shared workflow. Backend tests stay
+beside the Django app they exercise. Build output, caches, local environment files and raw
+logs are ignored. CI retains raw logs as downloadable workflow artifacts; checked-in
+verification documents keep the commands, outcomes and selected screenshots.
 
-## Project documents
+## Try it locally
 
-- [guidance.md](guidance.md): the workflow for planning, independent review, implementation, testing and final assessment.
-- [Base application plan](plan/plan.md): product scope, architecture, security requirements, milestone checklists and acceptance criteria.
+Prerequisite: Docker Desktop (or Docker Engine with Compose v2) running. From a fresh clone:
 
-## Development approach
+```sh
+docker compose up --build --wait
+```
 
-Work will be delivered in small milestones using feature branches, pull requests, automated tests and security checks. These checks will be introduced as implementation begins.
+Open [the workspace](http://localhost:8000/workspace/notes) or [health](http://localhost:8000/api/health/). The default port binds only to loopback. `APP_PORT=8080 docker compose up --build --wait` selects another port. Safe disposable defaults are included; `.env.example` documents optional overrides. Do not reuse these settings for hosting.
 
-The initial focus is personal notes with account-level access control. Additional features, including possible credential storage, will be considered separately after the notes application is complete.
+Startup migrates Postgres before Gunicorn starts. A named `notes-db` volume holds data. `docker compose down` stops the app and retains the volume. `docker compose down --volumes` **deletes the local database**. There is no hosted service or authentication flow yet.
+
+## Checks and migrations
+
+```sh
+# Explicit migration command (also runs on startup)
+docker compose exec app .venv/bin/python backend/manage.py migrate --noinput
+# Backend tests against the running Postgres database
+docker compose exec app .venv/bin/python backend/manage.py test core --verbosity 2
+# Lint/format and migration drift, using the dev-dependency image
+docker build --target checks -t notes-checks .
+docker run --rm notes-checks .venv/bin/ruff check .
+docker run --rm notes-checks .venv/bin/ruff format --check .
+docker compose exec app .venv/bin/python backend/manage.py makemigrations --check --dry-run
+# TypeScript checks and production assets (Node 24 installed locally)
+cd frontend
+npm ci
+npm run check
+npm run build
+```
+
+Python 3.13 and uv users can run `uv sync --frozen`, then the same `uv run backend/manage.py …` commands, with the database variables from `.env.example` exported and `POSTGRES_HOST` pointing to a reachable Postgres 17. Compose does not expose Postgres to the host by default. The custom user model, including normalized username, guest flag and required expiry, is defined in the initial migration. No account API is exposed.
+
+For Vite development use Node 24, `npm ci` and `npm run dev` inside `frontend`. In a container on the Compose network `/api` proxies to `http://app:8000`; when running Vite on the host change that proxy target to `http://localhost:8000`. Vite serves source assets; the production image uses WhiteNoise and Gunicorn from one origin.
+
+## Repeat the 1A exit check
+
+With Docker running and host Python 3 available:
+
+```sh
+python3 scripts/exit_check.py
+```
+
+This builds without cache, starts an empty database in a unique disposable Compose project on port 18000, verifies migrations/health/shell/routes, writes a custom-user fixture with an unusable password, stops and recreates both services, verifies persistence, then removes only that check's volume. Set `EXIT_PORT` if 18000 is busy. The ordinary local project and volume are untouched.
+
+Linux CI runs backend tests against Postgres 17, migration drift, Ruff, TypeScript, production build, npm audit and full-history Gitleaks. PR permissions are read-only; database credentials are disposable. Dependency lockfiles are committed. Future account/expiry/security controls are not claimed by this increment.
+
+See [1A evidence and screenshots](docs/verification/1a/README.md), [implementation plan](plan/plan.md) and [workflow guidance](guidance.md). Each increment uses an issue, feature branch and reviewed PR; independent review remains necessary before merge.
