@@ -21,7 +21,7 @@ function App() {
           <span className="mark">n.</span>Personal Notes
         </a>
         <span className="build-label">
-          LOCAL PREVIEW <span className="dot" />
+          SHELL PREVIEW <span className="dot" />
         </span>
       </header>
       <aside className="sidebar">
@@ -131,7 +131,7 @@ function App() {
               </div>
             </div>
             <div className="editor-footer">
-              <span>Workspace shell · Increment 1A</span>
+              <span>Workspace preview</span>
               <span>No data is saved</span>
             </div>
           </section>
