@@ -1,9 +1,10 @@
-# 1B runtime and future deployment runbook
+# 1B runtime and deployment runbook
 
-**Status: deployment authorised, provider access pending.** The owner subsequently
-requested completion of 1B, including free hosting and the hosted exit check.
-Authentication remains out of scope. No provider account, resource, secret, payment
-method or production database has been created or changed yet.
+**Status: 1B hosted exit check passed.** Authentication remains
+out of scope. Resource identities and executed observations are recorded in
+[1B verification](../verification/1b/README.md). The owner authorised the deployment
+and confirmed Render has no saved payment method. Neon reports a Free organisation;
+Render reports a Free web service. No billing method was added or paid plan selected.
 
 ## Free-tier review — 15 November 2026
 
@@ -24,7 +25,7 @@ future provisioning:
   Keep the project on Free with no payment method or paid upgrade. Confirm the actual
   limits, hard-stop behaviour, region and PostgreSQL 17 selection before provisioning.
 
-The owner's actual billing state and zero-spend controls remain unverified. External
+Render's no-card state is owner-confirmed, rather than exposed by MCP; Free compute plans were verified through provider APIs. External
 traffic thresholds, quota exhaustion and sleeping services can interrupt a free demo.
 
 ## Runtime contract
@@ -51,8 +52,7 @@ from the OS store, so a missing system CA bundle fails startup. A deliberately p
 CA file can instead be supplied via `sslrootcert` for a private CA (used by the local
 check). Certificate and hostname verification cannot be downgraded. Neon recommends
 [verify-full TLS](https://neon.com/docs/connect/connect-securely); its public certificate
-chain should validate with the image's system CA store. This still needs verification
-against the actual Neon endpoint. Database URLs, passwords and keys must never be
+chain should validate with the image's system CA store. The actual application-to-Neon TLS connection was verified; see the hosted evidence. Database URLs, passwords and keys must never be
 copied into verification records.
 
 `backend/start.py` validates settings, runs Django deployment checks in production,
@@ -92,11 +92,13 @@ hosted verification command.
 The CSP permits same-origin scripts, styles, fonts and API calls; blocks inline
 scripts/styles, embeds and images; and denies framing and foreign form submissions.
 It matches the existing compiled shell and the planned semantic editor content.
-Tiptap integration must be checked when implemented; no compatibility claim is made
-for editor components that are not installed yet. API responses use `no-store`.
+When Tiptap is introduced, use `injectCSS: false` and ship its required styles in the
+same-origin CSS bundle, rather than allowing injected inline style tags. This option
+is documented in the [Tiptap editor configuration](https://tiptap.dev/docs/editor/getting-started/configure).
+The actual editor journey must still be checked in 2A/2B; no editor feature exists yet. API responses use `no-store`.
 Admin and browsable API routes remain absent.
 
-## Future deployment procedure — not executed
+## Repeat deployment procedure
 
 1. Review the exact commit and finish the free-tier/proxy checks above. Select a single
    Render **Free** Docker web service and a Neon **Free** PostgreSQL 17 project in
@@ -111,7 +113,7 @@ Admin and browsable API routes remain absent.
 4. Deploy the reviewed SHA manually, then execute the hosted checklist below. A local
    check or simulated forwarded-header request cannot replace it.
 
-## Hosted 1B exit check — outstanding
+## Hosted 1B exit check — passed on 15 November 2026
 
 After provisioning, run the read-only origin checks and save their output:
 
@@ -124,16 +126,16 @@ The command validates HTTPS certificates and tests health, SPA assets, API/asset
 replace the database, redeploy, billing or cold-start checks below.
 
 
-- [ ] Record reviewed SHA, actual HTTPS origin and non-sensitive provider configuration.
-- [ ] Verify HTTPS health, certificate validity and HTTP redirection at the real edge.
-- [ ] Reload a deep SPA link; verify API JSON 404 and missing-asset 404.
-- [ ] Verify CSP/security headers on HTML, assets and API errors; test spoofed forwarding
+- [x] Record reviewed SHA, actual HTTPS origin and non-sensitive provider configuration.
+- [x] Verify HTTPS health, certificate validity and HTTP redirection at the real edge.
+- [x] Reload a deep SPA link; verify API JSON 404 and missing-asset 404.
+- [x] Verify CSP/security headers on HTML, assets and API errors; test spoofed forwarding
       headers at the real edge and confirm peer trust.
-- [ ] Verify actual Neon database TLS/certificate validation and PostgreSQL major 17.
-- [ ] Insert a disposable internal fixture; redeploy the same reviewed application and
+- [x] Verify actual Neon database TLS/certificate validation and PostgreSQL major 17.
+- [x] Insert a disposable internal fixture; redeploy the same reviewed application and
       prove the record survives without web-service filesystem persistence.
-- [ ] Allow the free service to sleep; measure a real cold start and recheck the fixture.
-- [ ] Confirm startup logs are sanitised and inspect provider-managed logs separately.
+- [x] Allow the free service to sleep; measure a real cold start and recheck the fixture.
+- [x] Confirm startup logs are sanitised and inspect provider-managed logs separately.
 
 ## Locating safe startup errors
 
