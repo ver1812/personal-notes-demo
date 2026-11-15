@@ -73,10 +73,17 @@ Evidence for 1A: [commands, results and desktop/mobile captures](../docs/verific
 
 **Input:** 1A image. **Output:** a working test URL serving only the skeleton.
 
-- [ ] Verify [Render Free](https://render.com/docs/free) and [Neon Free](https://neon.com/pricing) terms and zero-spend settings at provisioning time. Use free tiers only; use no payment method where an overage cannot otherwise be prevented. If unavailable, keep Compose runnable, report the hosted check as blocked and revisit free hosting. Never substitute a paid tier.
-- [ ] Configure the runtime secret and TLS database connection in the hosting provider, not the image or PR CI. Fail startup on missing production settings or failed migrations. Keep persistent data out of the web service filesystem. Use one Gunicorn worker/two threads as an initial measurement point.
-- [ ] Enable HTTPS, correct host/proxy settings, debug off, a restrictive CSP compatible with the editor, secure response headers, and no exposed admin or browsable API. Document how to deploy a reviewed commit and locate sanitised startup errors.
-- [ ] **Exit check:** verify the actual HTTPS health URL, direct SPA reload and API 404, database persistence across redeploy and a cold start. Record only non-sensitive configuration and observations. Do not advertise an unfinished demo or enable unrestricted sign-up before 1C passes.
+**Verified:** the skeleton is hosted on Render Free with Neon Free PostgreSQL 17.
+The actual HTTPS, redeploy-persistence and idle/cold-start checks passed on
+15 November 2026. [1B evidence](../docs/verification/1b/README.md) records the deployed
+commit and measurements. [PR #6](https://github.com/ver1812/personal-notes-demo/pull/6)
+awaits independent review before merge; authentication remains in 1C.
+
+- [x] Verify [Render Free](https://render.com/docs/free) and [Neon Free](https://neon.com/pricing) terms and zero-spend settings at provisioning time. Use free tiers only; use no payment method where an overage cannot otherwise be prevented. If unavailable, keep Compose runnable, report the hosted check as blocked and revisit free hosting. Never substitute a paid tier.
+- [x] Configure the runtime secret and TLS database connection in the hosting provider, not the image or PR CI. Fail startup on missing production settings or failed migrations. Keep persistent data out of the web service filesystem. Use one Gunicorn worker/two threads as an initial measurement point.
+- [x] Enable HTTPS, correct host/proxy settings, debug off, a restrictive CSP compatible with the editor, secure response headers, and no exposed admin or browsable API. Document how to deploy a reviewed commit and locate sanitised startup errors.
+- [x] **Exit check:** verify the actual HTTPS health URL, direct SPA reload and API 404, database persistence across redeploy and a cold start. Record only non-sensitive configuration and observations. Do not advertise an unfinished demo or enable unrestricted sign-up before 1C passes.
+
 
 ### 1C — Registered accounts and real sessions
 
