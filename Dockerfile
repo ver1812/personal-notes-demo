@@ -21,6 +21,7 @@ EXPOSE 8000
 CMD ["sh", "-c", ".venv/bin/python backend/manage.py migrate --noinput && .venv/bin/gunicorn --chdir backend config.wsgi:application --bind 0.0.0.0:8000 --workers 1 --threads 2"]
 
 FROM python-base AS checks
+ENV RUFF_CACHE_DIR=/tmp/ruff_cache
 USER root
 RUN uv sync --frozen
 USER notes
