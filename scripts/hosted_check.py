@@ -41,9 +41,7 @@ def main():
 
     def request(path, status=200, headers=None, https=True):
         # Deliberately probe HTTP only to assert that the real edge redirects to HTTPS.
-        url = (
-            base if https else f"http://{origin.netloc}"  # NOSONAR: deliberate HTTP-to-HTTPS test
-        ) + path
+        url = (base if https else f"http://{origin.netloc}") + path  # NOSONAR(S5332)
         started = time.monotonic()
         try:
             response = opener.open(urllib.request.Request(url, headers=headers or {}), timeout=120)
