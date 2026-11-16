@@ -1,5 +1,7 @@
 # Personal Notes Demo
 
+For the current milestone state and restart instructions, read [Status.md](Status.md).
+
 A security-focused Python/full-stack portfolio project. Increment 1C adds registered accounts, database sessions and account settings to the Django/Postgres application and React workspace shell. Increment 2A adds the private, validated notes API; the writing interface and autosave come in 2B. Use fictional sample data only. The account flows are hosted on Render Free with Neon Free Postgres; see the milestone evidence below. The account/session implementation has passed independent implementation review; see its recorded findings and fixes.
 
 ## Repository layout

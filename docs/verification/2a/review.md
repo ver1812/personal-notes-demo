@@ -32,3 +32,5 @@ which the coordinating agent and CI executed. No provider mutations were perform
 by subagents.
 
 The reviewer additionally inspected `6825347`, the notes-only no-transform header fix discovered during hosted verification. No material issue was found; exact strong If-Match semantics remain intact. A database-free middleware check covered collection/detail and unchanged session headers. Actual proxy behaviour still requires the hosted acceptance run.
+
+The same independent reviewer inspected the optional Brotli checker, pinned dev decoder and real round-trip transport test before handoff. No material concern was found. This was read-only inspection; the coordinating agent executed the three transport tests (passed) and lint. Full Brotli-capable hosted acceptance remains pending as documented in root Status.md.

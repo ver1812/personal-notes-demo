@@ -1,6 +1,8 @@
 """Exercise the 2A private-notes API with two disposable fictional accounts."""
 
 import argparse
+import gzip
+import importlib
 import json
 import secrets
 import sys
@@ -13,6 +15,32 @@ from urllib.parse import urlencode, urlsplit
 from account_check import Browser
 
 
+def load_brotli_decoder():
+    try:
+        brotli = importlib.import_module("brotli")
+    except ImportError as failure:
+        raise RuntimeError(
+            "--brotli requires the pinned Brotli dev dependency; install the project dev group"
+        ) from failure
+    return brotli.decompress
+
+
+def decode_payload(raw, content_encoding, brotli_decoder=None):
+    encoding = (content_encoding or "identity").strip().lower()
+    if encoding in {"", "identity"}:
+        return raw
+    if encoding == "gzip":
+        return gzip.decompress(raw)
+    if encoding == "br":
+        if brotli_decoder is None:
+            raise RuntimeError(
+                "Received Brotli content without a decoder; install the pinned dev dependency "
+                "and rerun with --brotli"
+            )
+        return brotli_decoder(raw)
+    raise ValueError(f"Unsupported Content-Encoding: {encoding}")
+
+
 def note_request(browser, path, method="GET", data=None, *, expected=200, headers=None):
     route, separator, query = path.partition("?")
     route = route.strip("/")
@@ -20,6 +48,8 @@ def note_request(browser, path, method="GET", data=None, *, expected=200, header
     if separator:
         url_path += "?" + query
     outgoing = {"Accept": "application/json"}
+    if getattr(browser, "brotli_decoder", None) is not None:
+        outgoing["Accept-Encoding"] = "gzip, br"
     if method != "GET":
         outgoing.update(
             {
@@ -40,7 +70,11 @@ def note_request(browser, path, method="GET", data=None, *, expected=200, header
     except urllib.error.HTTPError as failure:
         response = failure
     with response:
-        raw = response.read()
+        raw = decode_payload(
+            response.read(),
+            response.headers.get("Content-Encoding", "identity"),
+            getattr(browser, "brotli_decoder", None),
+        )
         try:
             body = json.loads(raw) if raw else None
         except (UnicodeDecodeError, json.JSONDecodeError):
@@ -226,10 +260,12 @@ def check_race(browser, note_id, etag):
     pass_stage("same-ETag race produced one save and one conflict; winner persisted")
 
 
-def run(origin):
+def run(origin, brotli_decoder=None):
     created = []
     try:
         browsers = create_accounts(origin, created)
+        for browser in browsers:
+            browser.brotli_decoder = brotli_decoder
         check_note_access(browsers[0], browsers[1], "private-probe-" + secrets.token_hex(8))
     finally:
         original_failure = sys.exc_info()[0] is not None
@@ -248,6 +284,9 @@ def run(origin):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("origin", help="HTTPS origin, or localhost HTTP for development")
+    parser.add_argument(
+        "--brotli", action="store_true", help="request gzip/Brotli responses for notes endpoints"
+    )
     args = parser.parse_args()
     parsed = urlsplit(args.origin)
     if parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password:
@@ -256,4 +295,5 @@ if __name__ == "__main__":
         parsed.scheme == "http" and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
     ):
         parser.error("HTTPS required except for localhost development")
-    run(args.origin)
+    decoder = load_brotli_decoder() if args.brotli else None
+    run(args.origin, decoder)

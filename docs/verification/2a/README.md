@@ -4,10 +4,17 @@ Issue #9 tracks the 2A increment. This increment verifies the authenticated note
 
 ## Repeat the acceptance journey
 
-Once the 2A API is deployed, run:
+For the hosted API, use the pinned development dependencies and Brotli-capable transport (browsers negotiate Brotli):
 
 ```sh
-python3 scripts/notes_check.py https://personal-notes-demo.onrender.com
+uv run --frozen python scripts/notes_check.py https://personal-notes-demo.onrender.com --brotli
+```
+
+If uv is unavailable locally, the checks image supplies it and the pinned decoder:
+
+```sh
+docker build --target checks -t notes-checks .
+docker run --rm -v "$PWD/scripts:/app/scripts:ro" notes-checks .venv/bin/python scripts/notes_check.py https://personal-notes-demo.onrender.com --brotli
 ```
 
 For a local development server, use its localhost origin, for example:
@@ -50,6 +57,8 @@ The reviewer independently reran 35 editor tests and six database-free content t
 
 The initial 2A deployment `4b466e2` reached Live on Render Free (deployment `dep-dbtl11ek1f9s73d1fg6g`, 16 November 2026 at 18:51:39 UTC). HTTPS health, SPA, assets, API 404 and forwarding checks passed. The notes journey failed because the public proxy weakened the origin's strong ETag; all generated accounts were deleted.
 
-Fix `68253470f1da0464a9b1343f6fcf628458ac52bc` adds notes-only `no-transform` alongside `no-store`, retaining strict strong If-Match comparison. The fresh reviewer found no material issue in that fix; 55 backend tests passed again. Cloudflare documents [origin no-transform as preventing compression changes](https://developers.cloudflare.com/speed/optimization/content/compression/). Deployment and the complete hosted journey for this fix are still pending; do not treat the initial deployment as a passed hosted exit check.
+Fix `68253470f1da0464a9b1343f6fcf628458ac52bc` adds notes-only `no-transform` alongside `no-store`, retaining strict strong If-Match comparison. The fresh reviewer found no material issue in that fix; 55 backend tests passed again. Cloudflare documents [origin no-transform as preventing compression changes](https://developers.cloudflare.com/speed/optimization/content/compression/). The fix reached Live in deployment `dep-dbtl6igae00c73e8o69g` at 19:03:12 UTC. The identity-only checker still received weak tags. A one-account diagnostic then measured strong tags with `Content-Encoding: br` for Brotli-capable requests, and weak tags for identity/gzip-only clients after decompression. Its account was deleted. This matches [Cloudflare's documented ETag conversion](https://developers.cloudflare.com/cache/reference/etag-headers/).
+
+The checker now has optional `--brotli` using pinned dev dependency `brotli==1.2.1`, with gzip/Brotli/unsupported-encoding transport tests. It retains exact strong ETag assertions and server If-Match semantics. Identity/gzip-only hosted clients currently cannot save using the returned weak tag; this is a measured transport limitation, not a passed universal strong-tag guarantee. The complete two-account hosted journey with Brotli is **pending**. Normal signup quota is exhausted until 20:00 UTC on 16 November; no quota reset or administrative bypass was used. See root `Status.md` for resuming. All generated test accounts were deleted through their own account APIs.
 
 Source implementation: `68253470f1da0464a9b1343f6fcf628458ac52bc`. [CI passed](https://github.com/ver1812/personal-notes-demo/actions/runs/43934597505), including all backend/frontend/secret checks, the account exit check, production TLS preflight and clean-stack notes exit check. SonarCloud quality gate passed.
