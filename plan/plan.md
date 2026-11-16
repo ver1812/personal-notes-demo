@@ -77,7 +77,7 @@ Evidence for 1A: [commands, results and desktop/mobile captures](../docs/verific
 The actual HTTPS, redeploy-persistence and idle/cold-start checks passed on
 15 November 2026. [1B evidence](../docs/verification/1b/README.md) records the deployed
 commit and measurements. [PR #6](https://github.com/ver1812/personal-notes-demo/pull/6)
-awaits independent review before merge; authentication remains in 1C.
+was merged as `084216a`; authentication is implemented in 1C.
 
 - [x] Verify [Render Free](https://render.com/docs/free) and [Neon Free](https://neon.com/pricing) terms and zero-spend settings at provisioning time. Use free tiers only; use no payment method where an overage cannot otherwise be prevented. If unavailable, keep Compose runnable, report the hosted check as blocked and revisit free hosting. Never substitute a paid tier.
 - [x] Configure the runtime secret and TLS database connection in the hosting provider, not the image or PR CI. Fail startup on missing production settings or failed migrations. Keep persistent data out of the web service filesystem. Use one Gunicorn worker/two threads as an initial measurement point.
