@@ -72,76 +72,136 @@ function record(value: unknown): Record<string, unknown> {
 function keys(value: Record<string, unknown>, allowed: string[]) {
   if (Object.keys(value).some(key => !allowed.includes(key))) fail()
 }
-/** Strict JSON boundary; ProseMirror alone silently ignores unknown attributes. */
-export function validateDocument(value: unknown): JSONContent {
-  if (new TextEncoder().encode(JSON.stringify(value)).length > 65536) fail()
-  let count = 0, chars = 0
-  const parts: string[] = []
-  function visit(value: unknown, depth: number): JSONContent {
-    if (++count > 2000 || depth > 20) fail()
+function nodeType(node: Record<string, unknown>): string {
+  const type = node.type
+  if (typeof type !== 'string' || !['doc', ...blocks, ...inline, 'listItem'].includes(type)) fail()
+  if ('text' in node && type !== 'text') fail()
+  if ('marks' in node && type !== 'text') fail()
+  return type
+}
+
+function attributes(node: Record<string, unknown>, type: string): JSONContent['attrs'] {
+  if (!('attrs' in node)) {
+    if (type === 'heading') fail()
+    if (type === 'orderedList') return { start: 1 }
+    return undefined
+  }
+  if (type !== 'heading' && type !== 'orderedList') fail()
+  const attrs = record(node.attrs)
+  if (type === 'heading') {
+    keys(attrs, ['level'])
+    if (![2, 3].includes(attrs.level as number)) fail()
+    return { level: attrs.level }
+  }
+  keys(attrs, ['start'])
+  if ('start' in attrs && (!Number.isInteger(attrs.start) || Number(attrs.start) < 1 || Number(attrs.start) > 2147483647)) fail()
+  return { start: attrs.start ?? 1 }
+}
+
+function canonicalMark(value: unknown, seen: Set<unknown>): { type: string, attrs?: Record<string, unknown> } {
+  const mark = record(value)
+  keys(mark, ['type', 'attrs'])
+  if (!['bold', 'italic', 'link'].includes(mark.type as string) || seen.has(mark.type)) fail()
+  seen.add(mark.type)
+  if (mark.type === 'link') {
+    const attrs = record(mark.attrs)
+    keys(attrs, ['href'])
+    if (!isAllowedHref(attrs.href)) fail()
+    return { type: 'link', attrs: { href: attrs.href } }
+  }
+  if ('attrs' in mark) fail()
+  return { type: mark.type as string }
+}
+
+function canonicalMarks(value: unknown): JSONContent['marks'] {
+  if (!Array.isArray(value)) fail()
+  const seen = new Set<unknown>()
+  const marks = value.map(mark => canonicalMark(mark, seen)).sort((a, b) => a.type.localeCompare(b.type))
+  return marks.length ? marks : undefined
+}
+
+function allowedChildren(type: string): string[] {
+  if (type === 'doc' || type === 'listItem') return blocks
+  if (type === 'bulletList' || type === 'orderedList') return ['listItem']
+  return inline
+}
+
+function checkChildren(type: string, children: JSONContent[]) {
+  const allowed = allowedChildren(type)
+  if (children.some(child => !allowed.includes(child.type!))) fail()
+  if ((type === 'doc' || type === 'listItem' || type.endsWith('List')) && !children.length) fail()
+  if (type === 'listItem' && children[0]?.type !== 'paragraph') fail()
+}
+
+function withoutTrailingNewlines(value: string): string {
+  let end = value.length
+  while (end > 0 && value.charCodeAt(end - 1) === 10) end--
+  return value.slice(0, end)
+}
+
+function encodedSize(value: unknown): number {
+  return new TextEncoder().encode(JSON.stringify(value)).length
+}
+
+class DocumentValidator {
+  count = 0
+  chars = 0
+  parts: string[] = []
+
+  visit(value: unknown, depth: number): JSONContent {
+    if (++this.count > 2000 || depth > 20) fail()
     const node = record(value)
     keys(node, ['type', 'content', 'attrs', 'text', 'marks'])
-    const type = node.type
-    if (typeof type !== 'string' || !['doc', ...blocks, ...inline, 'listItem'].includes(type)) fail()
-    if ('text' in node && type !== 'text') fail()
-    if ('marks' in node && type !== 'text') fail()
+    const type = nodeType(node)
     const result: JSONContent = { type }
-    if ('attrs' in node) {
-      if (type !== 'heading' && type !== 'orderedList') fail()
-      const attrs = record(node.attrs)
-      keys(attrs, type === 'heading' ? ['level'] : type === 'orderedList' ? ['start'] : [])
-      if (type === 'heading' && ![2, 3].includes(attrs.level as number)) fail()
-      if (type === 'orderedList' && 'start' in attrs && (!Number.isInteger(attrs.start) || Number(attrs.start) < 1 || Number(attrs.start) > 2147483647)) fail()
-    }
-    if (type === 'heading') {
-      if (!('attrs' in node)) fail()
-      result.attrs = { level: record(node.attrs).level }
-    }
-    if (type === 'orderedList') result.attrs = { start: 'attrs' in node ? record(node.attrs).start ?? 1 : 1 }
-    if (type === 'text') {
-      if (typeof node.text !== 'string' || !node.text || /[\u0000\uD800-\uDFFF]/u.test(node.text)) fail()
-      chars += Array.from(node.text).length
-      result.text = node.text
-      parts.push(node.text)
+    const attrs = attributes(node, type)
+    if (attrs !== undefined) result.attrs = attrs
+    if (type === 'text') return this.text(node, result)
+    if (type === 'hardBreak') {
+      this.parts.push('\n')
       if ('content' in node) fail()
-      if ('marks' in node) {
-        if (!Array.isArray(node.marks)) fail()
-        const seen = new Set()
-        result.marks = node.marks.map(value => {
-          const mark = record(value)
-          keys(mark, ['type', 'attrs'])
-          if (!['bold', 'italic', 'link'].includes(mark.type as string) || seen.has(mark.type)) fail()
-          seen.add(mark.type)
-          if (mark.type === 'link') {
-            const attrs = record(mark.attrs)
-            keys(attrs, ['href'])
-            if (!isAllowedHref(attrs.href)) fail()
-            return { type: 'link', attrs: { href: attrs.href } }
-          }
-          if ('attrs' in mark) fail()
-          return { type: mark.type as string }
-        }).sort((a, b) => a.type.localeCompare(b.type))
-        if (!result.marks.length) delete result.marks
-      }
-    } else if (type === 'hardBreak') {
-      parts.push('\n')
-      if ('content' in node) fail()
-    } else {
-      const content = node.content === undefined ? [] : node.content
-      if (!Array.isArray(content)) fail()
-      const children = content.map(child => visit(child, depth + 1))
-      const allowed = type === 'doc' || type === 'listItem' ? blocks : ['bulletList', 'orderedList'].includes(type) ? ['listItem'] : inline
-      if (children.some(child => !allowed.includes(child.type!))) fail()
-      if ((type === 'doc' || type === 'listItem' || type.endsWith('List')) && !children.length) fail()
-      if (type === 'listItem' && children[0]?.type !== 'paragraph') fail()
-      if (children.length) result.content = children
-      if (type === 'paragraph' || type === 'heading') parts.push('\n')
+      return result
+    }
+    return this.block(node, result, depth)
+  }
+
+  text(node: Record<string, unknown>, result: JSONContent): JSONContent {
+    const text = node.text
+    if (typeof text !== 'string' || !text || text.includes(String.fromCharCode(0)) || /[\uD800-\uDFFF]/u.test(text)) fail()
+    this.chars += Array.from(text).length
+    result.text = text
+    this.parts.push(text)
+    if ('content' in node) fail()
+    if ('marks' in node) {
+      const marks = canonicalMarks(node.marks)
+      if (marks !== undefined) result.marks = marks
     }
     return result
   }
+
+  block(node: Record<string, unknown>, result: JSONContent, depth: number): JSONContent {
+    const content = node.content === undefined ? [] : node.content
+    if (!Array.isArray(content)) fail()
+    const children = content.map(child => this.visit(child, depth + 1))
+    checkChildren(result.type!, children)
+    if (children.length) result.content = children
+    if (result.type === 'paragraph' || result.type === 'heading') this.parts.push('\n')
+    return result
+  }
+
+  checkLimits(canonical: JSONContent) {
+    const plainText = withoutTrailingNewlines(this.parts.join(''))
+    if (Array.from(plainText).length > 10000 || this.chars > 10000 || encodedSize(canonical) > 65536) fail()
+  }
+}
+
+/** Strict JSON boundary; ProseMirror alone silently ignores unknown attributes. */
+export function validateDocument(value: unknown): JSONContent {
+  if (encodedSize(value) > 65536) fail()
   if (record(value).type !== 'doc') fail()
-  const canonical = visit(value, 1)
-  if (Array.from(parts.join('').replace(/\n+$/, '')).length > 10000 || chars > 10000 || new TextEncoder().encode(JSON.stringify(canonical)).length > 65536) fail()
+  const validator = new DocumentValidator()
+  const canonical = validator.visit(value, 1)
+  validator.checkLimits(canonical)
   editorSchema.nodeFromJSON(canonical).check()
   return canonical
 }

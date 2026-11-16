@@ -44,27 +44,47 @@ def valid_link(value):
             return False
         # Accessing port validates malformed/out-of-range ports, including IPv6 URLs.
         _ = parsed.port
-        host = parsed.hostname.encode("idna").decode("ascii")
-        if "%" in host:
-            return False
-        if ":" in host:
-            ipaddress.IPv6Address(host)
-            return True
-        if "[" in parsed.netloc or "]" in parsed.netloc:
-            return False
-        # Browsers parse numeric-final hosts as IPv4, not ordinary DNS names.
-        # Accept canonical dotted IPv4 only, rejecting ambiguous numeric forms.
-        labels = host.rstrip(".").split(".")
-        if re.fullmatch(r"(?:[0-9]+|0[xX][0-9a-fA-F]*)", labels[-1]):
-            address = ipaddress.IPv4Address(host.rstrip("."))
-            if parsed.hostname.rstrip(".") != str(address):
-                return False
-        return len(host) <= 253 and all(
-            re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", label)
-            for label in labels
-        )
-    except (ValueError, UnicodeError):
+        return valid_host(parsed)
+    except ValueError:
         return False
+
+
+def valid_host(parsed):
+    host = parsed.hostname.encode("idna").decode("ascii")
+    if "%" in host:
+        return False
+    if ":" in host:
+        ipaddress.IPv6Address(host)
+        return True
+    if "[" in parsed.netloc or "]" in parsed.netloc:
+        return False
+    # Browsers parse numeric-final hosts as IPv4, not ordinary DNS names.
+    # Accept canonical dotted IPv4 only, rejecting ambiguous numeric forms.
+    labels = host.rstrip(".").split(".")
+    if re.fullmatch(r"(?:\d+|0[xX][0-9a-fA-F]*)", labels[-1]):
+        address = ipaddress.IPv4Address(host.rstrip("."))
+        if parsed.hostname.rstrip(".") != str(address):
+            return False
+    return len(host) <= 253 and all(
+        re.fullmatch(r"[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?", label) for label in labels
+    )
+
+
+def canonical_mark(mark):
+    if not isinstance(mark, dict) or not isinstance(mark.get("type"), str):
+        invalid()
+    kind = mark["type"]
+    if kind not in {"bold", "italic", "link"}:
+        invalid()
+    if kind != "link":
+        if set(mark) != {"type"}:
+            invalid()
+        return {"type": kind}
+    if set(mark) != {"type", "attrs"} or not isinstance(mark["attrs"], dict):
+        invalid()
+    if set(mark["attrs"]) != {"href"} or not valid_link(mark["attrs"]["href"]):
+        invalid()
+    return {"type": kind, "attrs": {"href": mark["attrs"]["href"]}}
 
 
 def canonical_marks(value):
@@ -73,24 +93,12 @@ def canonical_marks(value):
     result = []
     seen = set()
     for mark in value:
-        if not isinstance(mark, dict) or not isinstance(mark.get("type"), str):
-            invalid()
-        if mark["type"] not in {"bold", "italic", "link"}:
-            invalid()
-        kind = mark["type"]
+        canonical = canonical_mark(mark)
+        kind = canonical["type"]
         if kind in seen:
             invalid()
         seen.add(kind)
-        if kind == "link":
-            if set(mark) != {"type", "attrs"} or not isinstance(mark["attrs"], dict):
-                invalid()
-            if set(mark["attrs"]) != {"href"} or not valid_link(mark["attrs"]["href"]):
-                invalid()
-            result.append({"type": kind, "attrs": {"href": mark["attrs"]["href"]}})
-        else:
-            if set(mark) != {"type"}:
-                invalid()
-            result.append({"type": kind})
+        result.append(canonical)
     return sorted(result, key=lambda mark: mark["type"])
 
 
@@ -114,6 +122,9 @@ class DocumentValidator:
                 invalid()
             self.parts.append("\n")
             return {"type": kind}
+        return self.container(node, kind, depth)
+
+    def container(self, node, kind, depth):
         result = {"type": kind}
         permitted = {"type", "content"}
         if kind in {"heading", "orderedList"}:
@@ -121,6 +132,17 @@ class DocumentValidator:
             result["attrs"] = self.attributes(node, kind)
         if set(node) - permitted:
             invalid()
+        children = self.children(node, kind)
+        allowed_children = self.children_for(kind)
+        content = [self.visit(child, allowed_children, depth + 1) for child in children]
+        if content:
+            result["content"] = content
+        if kind in {"paragraph", "heading"}:
+            self.parts.append("\n")
+        return result
+
+    @staticmethod
+    def children(node, kind):
         children = node.get("content", [])
         if not isinstance(children, list):
             invalid()
@@ -130,13 +152,7 @@ class DocumentValidator:
             not isinstance(children[0], dict) or children[0].get("type") != "paragraph"
         ):
             invalid()
-        allowed_children = self.children_for(kind)
-        content = [self.visit(child, allowed_children, depth + 1) for child in children]
-        if content:
-            result["content"] = content
-        if kind in {"paragraph", "heading"}:
-            self.parts.append("\n")
-        return result
+        return children
 
     @staticmethod
     def children_for(kind):
@@ -184,7 +200,7 @@ def encoded_size(value):
                 "utf-8"
             )
         )
-    except (ValueError, TypeError, UnicodeError, RecursionError):
+    except (ValueError, TypeError, RecursionError):
         invalid()
 
 
