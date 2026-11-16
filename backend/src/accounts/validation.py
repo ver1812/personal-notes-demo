@@ -22,9 +22,19 @@ def username(value):
     return value
 
 
-def password(value, user):
+def is_unicode_text(value):
     if not isinstance(value, str):
-        raise ValidationError({"password": ["Enter a password."]})
+        return False
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def password(value, user):
+    if not is_unicode_text(value):
+        raise ValidationError({"password": ["Enter a valid Unicode password."]})
     try:
         validate_password(value, user)
     except ValidationError as error:
@@ -34,6 +44,6 @@ def password(value, user):
 def credentials(data):
     name = username(data.get("username"))
     secret = data.get("password")
-    if not isinstance(secret, str) or not 15 <= len(secret) <= 128:
+    if not is_unicode_text(secret) or not 15 <= len(secret) <= 128:
         raise ValidationError("Unable to sign in with these details.")
     return name, secret

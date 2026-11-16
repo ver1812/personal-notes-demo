@@ -38,7 +38,7 @@ def endpoint(methods, fields=()):
                     if not isinstance(data, dict) or set(data) - set(fields):
                         return error("Unexpected request fields.", "invalid_request", 400)
                 return view(request, data)
-            except (json.JSONDecodeError, UnicodeDecodeError, RequestDataTooBig):
+            except (json.JSONDecodeError, UnicodeDecodeError, RequestDataTooBig, RecursionError):
                 return error("Invalid or oversized JSON request.", "invalid_request", 400)
             except ValidationError as exc:
                 fields_error = exc.message_dict if hasattr(exc, "message_dict") else {}
@@ -168,7 +168,7 @@ def current_password(request, user, value):
     limited = throttle(request, "current-password", 5, 900)
     if limited is not None:
         return limited
-    if not isinstance(value, str) or len(value) > 128 or not user.check_password(value):
+    if not validation.is_unicode_text(value) or len(value) > 128 or not user.check_password(value):
         return error("Current password is incorrect.", "invalid_password", 400)
     return None
 

@@ -290,6 +290,57 @@ class AccountTests(TestCase):
         )
         self.assertEqual(self.client.post(AUTH + "signup/", data={}).status_code, 400)
 
+    def test_deeply_nested_bounded_json_is_a_json_error_not_a_server_error(self):
+        client = Client(enforce_csrf_checks=True)
+        token = client.get(AUTH + "csrf/").json()["csrf_token"]
+        body = "[" * 12000 + "0" + "]" * 12000
+        self.assertLess(len(body), 128 * 1024)
+        response = client.post(
+            AUTH + "signup/", data=body, content_type="application/json", HTTP_X_CSRFTOKEN=token
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["code"], "invalid_request")
+        self.assertFalse(User.objects.exists())
+
+    def test_unpaired_surrogates_are_rejected_before_password_hashing(self):
+        make_user()
+        for invalid in ["\ud800" * 16, "\udfff" * 16]:
+            with self.subTest(codepoint=ord(invalid[0])):
+                cache.clear()
+                anonymous = Client()
+                self.assertEqual(
+                    self.signup(anonymous, name="bob", password=invalid).status_code, 400
+                )
+                self.assertEqual(
+                    self.signin(anonymous, name="unknown", password=invalid).status_code, 401
+                )
+                self.assertEqual(self.signin(anonymous, password=invalid).status_code, 401)
+                self.assertEqual(self.signin(anonymous).status_code, 200)
+                self.assertEqual(
+                    post(
+                        anonymous,
+                        "change-password",
+                        {"current_password": PASSWORD, "password": invalid},
+                    ).status_code,
+                    400,
+                )
+                self.assertEqual(
+                    post(
+                        anonymous,
+                        "change-password",
+                        {"current_password": invalid, "password": NEXT_PASSWORD},
+                    ).status_code,
+                    400,
+                )
+                deleted = anonymous.delete(
+                    AUTH + "account/",
+                    data={"current_password": invalid, "confirm": True},
+                    content_type="application/json",
+                )
+                self.assertEqual(deleted.status_code, 400)
+                self.assertEqual(User.objects.count(), 1)
+                self.assertTrue(User.objects.get().check_password(PASSWORD))
+
 
 class AdmissionRaceTests(TransactionTestCase):
     def setUp(self):
