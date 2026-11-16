@@ -17,6 +17,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "axes",
     "accounts",
+    "notes",
 ]
 MIDDLEWARE = [
     "config.security.TrustedProxyMiddleware",

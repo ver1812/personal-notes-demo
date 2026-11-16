@@ -1,0 +1,50 @@
+# 2A — Private notes API verification
+
+Issue #9 tracks the 2A increment. This increment verifies the authenticated notes API: validated note persistence, owner scoping, small search summaries, and versioned updates. It does not implement or verify the writing interface. Editor interactions, autosave recovery, accessibility, and browser journeys remain in 2B.
+
+## Repeat the acceptance journey
+
+Once the 2A API is deployed, run:
+
+```sh
+python3 scripts/notes_check.py https://personal-notes-demo.onrender.com
+```
+
+For a local development server, use its localhost origin, for example:
+
+```sh
+python3 scripts/notes_check.py http://localhost:8000
+```
+
+The script creates two generated fictional registered accounts and removes each through the authenticated account deletion endpoint in `finally`; deleting those accounts cascades their notes. It never logs credentials, cookies, or request bodies. It does not reset signup throttles or call an unplanned note deletion endpoint. A cleanup failure is reported as such and does not prevent an attempt to delete the other account.
+
+The checks cover formatted creation and retrieval with a strong ETag; list summaries without body content; title/body search; cross-account list, search, read, and patch isolation; rejection of a `javascript:` link and unsupported editor nodes without persistence; missing `If-Match` returning 428 without mutation; and two simultaneous writes using one ETag yielding exactly one 200 and one 412, followed by a read of the accepted value and changed ETag. Responses are expected to be JSON and `Cache-Control: no-store`.
+
+The script uses the `Browser` session/CSRF helper from `scripts/account_check.py`. It accepts HTTPS origins, or HTTP only on localhost. The live service enforces the normal signup throttle: a run consumes two registrations from the caller's available allowance. Do not reset production quota to run this check.
+
+## Executed local results — 16 November 2026
+
+- Target Python 3.13 / PostgreSQL 17 backend tests: 55 passed, including the prior account/runtime tests, shared editor fixtures, input limits, owner isolation, session invalidation, concurrent quota admission and same-ETag races.
+- Node 24: 35 editor tests passed; TypeScript, production build and npm audit passed with zero known vulnerabilities. Tests cover JSON/HTML round trips, restricted paste and fixed safe external-link attributes. The editor is not mounted in the product yet.
+- `python3 scripts/exit_check.py --notes` passed in a unique disposable Compose project: clean image build, empty-DB migrations, routes/assets, two real session/CSRF account journeys, API isolation/content/conflict assertions and database persistence after service replacement. Generated accounts were deleted through their own APIs; only the temporary project and volume were removed afterward.
+- Ruff and migration drift checks passed. Raw outputs remain ignored under `artifacts/2a/`; CI also uploads its logs.
+
+## Agent coordination and independent review
+
+The owner approved this split: Sol 6.1 medium implemented the model/API/Postgres tests; Sol 6.1 low implemented the narrow client schema/shared fixtures; Luna medium implemented the repeatable acceptance script/evidence draft. The coordinating agent wrote the server validator, integrated authentication/settings/routes/CI/Docker, inspected agent changes and reran the combined checks.
+
+A fresh Sol 6.1 medium reviewer inspected the combined diff independently. Two material P2 findings were fixed: Python's oversized-number JSON decoding error now returns a JSON validation response rather than 500, and numeric-host URL acceptance now matches the browser/client. The same narrow decoder correction protects the pre-existing account boundary. Regression fixtures reject invalid/ambiguous numeric hosts while preserving canonical IPv4 and valid query/fragment characters.
+
+The reviewer independently reran 35 editor tests and six database-free content tests and reported no remaining material findings. Those content checks used available Python 3.14; the coordinating agent's full tests used target Python 3.13 and real Postgres. This is an AI implementation review, not a professional security audit.
+
+## Interfaces and scope
+
+- `GET/POST /api/notes/`; `GET/PATCH /api/notes/{uuid}/`. Create/detail/update return full content and a strong quoted `"<uuid>:<version>"` ETag. PATCH requires the exact current If-Match; missing is 428, stale/malformed is 412. Foreign/missing notes return the same 404 before mutation preconditions or body validation.
+- Lists return `{notes: [...]}` with at most 25 summaries, descending updated time then ascending UUID. Full JSON and full plain text are not fetched for summaries; SQL derives the 160-character preview. `q` searches owned titles/body text, `view` selects active/trash. No pagination or folder filtering yet.
+- Defaults: “Untitled note” and the shared empty paragraph document. Only title/content/folder(null) are writable. Owner, version, derived text and timestamps are server-controlled. Folders and trash lifecycle routes belong to 3A; no speculative folder FK or delete endpoint is added here.
+- Supported editor nodes/marks and attributes are a strict allowlist. Limits: 10,000 text characters, 64 KiB compact UTF-8 JSON, 20 editor-node levels, 2,000 document nodes and 128 KiB total request. Invalid Unicode/NUL and unsupported URLs/structures fail without persistence. Server validation is authoritative; client validation helps preserve round trips. External links render with fixed safe target/rel attributes and no stored arbitrary attributes/styles.
+- Every note operation revalidates the session while holding the user row lock. Creation counts all notes including Trash under that lock; updates compare and advance version transactionally. Account deletion/expiry cleanup cascades notes.
+
+## Hosted status
+
+Hosted 2A deployment has not yet been verified. The existing public application may still run 1C until Render is reconnected and the reviewed commit is deployed. Keep that distinction explicit; local exit evidence is not a claim of deployed behaviour.

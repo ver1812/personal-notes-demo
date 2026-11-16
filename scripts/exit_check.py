@@ -1,5 +1,6 @@
 """Exercise 1A in an isolated Compose project; never touches the normal local volume."""
 
+import argparse
 import json
 import os
 import re
@@ -9,7 +10,13 @@ import urllib.error
 import urllib.request
 import uuid
 
-project = f"notes-1a-{uuid.uuid4().hex[:8]}"
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--notes", action="store_true", help="Run the 2A notes journey instead of accounts"
+)
+options = parser.parse_args()
+journey = "notes" if options.notes else "account"
+project = f"notes-{journey}-{uuid.uuid4().hex[:8]}"
 port = os.environ.get("EXIT_PORT", "18000")
 env = {**os.environ, "APP_PORT": port}
 compose = ["docker", "compose", "--project-name", project]
@@ -50,7 +57,8 @@ try:
     assert json.loads(request("/api/missing/", 404, "application/json")) == {"detail": "Not found."}
     request("/assets/missing.js", 404, "text/plain")
     request("/workspace/not-a-view", 404)
-    run(sys.executable, "scripts/account_check.py", f"http://localhost:{port}")
+    check = "scripts/notes_check.py" if options.notes else "scripts/account_check.py"
+    run(sys.executable, check, f"http://localhost:{port}")
     create = """from django.contrib.auth import get_user_model
 from django.utils import timezone
 from datetime import timedelta
