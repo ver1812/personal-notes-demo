@@ -49,8 +49,9 @@ def note_request(browser, path, method="GET", data=None, *, expected=200, header
             raise AssertionError(
                 f"{method} notes endpoint returned {response.status}; expected {expected}"
             )
-        if response.headers.get("Cache-Control") != "no-store":
-            raise AssertionError("Notes response did not set Cache-Control: no-store")
+        directives = {part.strip() for part in response.headers.get("Cache-Control", "").split(",")}
+        if not {"no-store", "no-transform"} <= directives:
+            raise AssertionError("Notes response must prohibit caching and transformation")
         return body, response.headers
 
 

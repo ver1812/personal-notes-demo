@@ -68,10 +68,11 @@ class NoteTests(TestCase):
         self.assertEqual(value["version"], 1)
         self.assertIsNone(value["folder"])
         self.assertEqual(response["ETag"], f'"{value["id"]}:1"')
+        self.assertEqual(response["Cache-Control"], "no-store, no-transform")
         fetched = self.a.get(f"{URL}{value['id']}/")
         self.assertEqual(fetched.json(), value)
         self.assertEqual(fetched["ETag"], response["ETag"])
-        self.assertIn("no-store", fetched["Cache-Control"])
+        self.assertEqual(fetched["Cache-Control"], "no-store, no-transform")
         summary = self.a.get(URL).json()["notes"][0]
         self.assertEqual(summary["preview"], "")
         self.assertNotIn("content", summary)

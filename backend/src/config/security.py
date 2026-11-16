@@ -59,6 +59,9 @@ class SecurityHeadersMiddleware:
         response["Referrer-Policy"] = "no-referrer"
         if request.path == "/api" or request.path.startswith("/api/"):
             response["Cache-Control"] = "no-store"
+            if request.path.startswith("/api/notes/"):
+                # Preserve strong revision ETags through transforming reverse proxies.
+                response["Cache-Control"] += ", no-transform"
         return response
 
 
