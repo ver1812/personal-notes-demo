@@ -242,8 +242,6 @@ def run(origin):
                 raise RuntimeError("Disposable-account cleanup incomplete")
     print("PASS cleanup: all created accounts deleted (notes cascade)")
     print("PASS 2A API acceptance complete; UI acceptance remains for 2B")
-    print("PASS cleanup: all created accounts deleted (notes cascade)")
-    print("PASS 2A API acceptance complete; UI acceptance remains for 2B")
 
 
 if __name__ == "__main__":
