@@ -1,5 +1,8 @@
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, NavLink, useLocation } from "react-router";
+import { BrowserRouter, NavLink, useLocation, useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { AccountFrame, AuthForm, Entry, Settings, announceAccountChange, useSession } from "./auth";
+import { api } from "./api";
 import "./style.css";
 
 const views = [
@@ -11,6 +14,31 @@ const views = [
 
 function App() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { session, setSession, error } = useSession();
+  const [signoutError, setSignoutError] = useState("");
+  const signedIn = session?.authenticated;
+  useEffect(() => {
+    if (signedIn && !location.pathname.startsWith("/workspace")) navigate("/workspace/notes", { replace: true });
+    if (session && !signedIn && location.pathname.startsWith("/workspace")) navigate("/signin", { replace: true });
+  }, [signedIn, session, location.pathname, navigate]);
+  function signedOut() {
+    setSession({ authenticated: false });
+    setSignoutError("");
+    navigate("/signin", { replace: true });
+  }
+  async function signout() {
+    try {
+      await api("logout", "POST", {});
+      announceAccountChange(); signedOut();
+    } catch { setSignoutError("Unable to sign out. Check your connection and try again."); }
+  }
+  if (error) return <AccountFrame><p role="alert">{error}</p><button onClick={() => window.location.reload()}>Retry</button></AccountFrame>;
+  if (!session) return <AccountFrame><p role="status">Checking your session…</p></AccountFrame>;
+  if (!signedIn) {
+    if (location.pathname === "/") return <Entry />;
+    return <AuthForm key={location.pathname} signup={location.pathname === "/signup"} onSession={setSession} />;
+  }
   const view =
     views.find(([key]) => location.pathname === `/workspace/${key}`)?.[1] ??
     "All notes";
@@ -20,9 +48,7 @@ function App() {
         <a className="brand" href="/workspace/notes">
           <span className="mark">n.</span>Personal Notes
         </a>
-        <span className="build-label">
-          SHELL PREVIEW <span className="dot" />
-        </span>
+        <button className="signout-button" onClick={() => void signout()}>Sign out</button>
       </header>
       <aside className="sidebar">
         <p className="eyebrow">YOUR WORKSPACE</p>
@@ -43,7 +69,7 @@ function App() {
           </p>
         </div>
       </aside>
-      <main>
+      <main key={session.user?.username}>
         <div className="heading">
           <div>
             <p className="eyebrow">PERSONAL NOTES / WORKSPACE</p>
@@ -56,10 +82,11 @@ function App() {
             i
           </span>
           <p>
-            <strong>A first look at your workspace.</strong> This is a layout
-            preview. Accounts, notes and saving arrive in later increments.
+            <strong>Welcome, {session.user?.username}.</strong> Your account is ready.
+            Writing and saving notes are coming next. Use fictional sample data only.
           </p>
         </div>
+        {signoutError && <p className="form-error" role="alert">{signoutError}</p>}
         <label className="mobile-selector">
           Workspace view
           <select
@@ -75,7 +102,7 @@ function App() {
             ))}
           </select>
         </label>
-        <div className="workspace-grid">
+        {view === "Settings" ? <Settings session={session} onSignedOut={signedOut} /> : <div className="workspace-grid">
           <section className="note-list" aria-labelledby="list-heading">
             <div className="list-heading">
               <h2 id="list-heading">Your notes</h2>
@@ -132,10 +159,10 @@ function App() {
             </div>
             <div className="editor-footer">
               <span>Workspace preview</span>
-              <span>No data is saved</span>
+              <span>Note editing comes next</span>
             </div>
           </section>
-        </div>
+        </div>}
         <footer className="page-footer">
           Built with care. Ready for what comes next.
           <span>Sample data only · Portfolio project</span>

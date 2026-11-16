@@ -23,9 +23,20 @@ class TrustedProxyMiddleware:
         except ValueError:
             trusted = False
         proto = request.META.pop("HTTP_X_FORWARDED_PROTO", "")
-        # Do not use forwarded hosts or addresses. Account/IP policies belong to 1C.
+        # Render's public edge overwrites CF-Connecting-IP. Never parse the
+        # caller-controlled left side of X-Forwarded-For.
+        edge_ip = request.META.pop("HTTP_CF_CONNECTING_IP", "")
         request.META.pop("HTTP_X_FORWARDED_HOST", None)
         request.META.pop("HTTP_X_FORWARDED_FOR", None)
+        request.client_ip = str(peer) if trusted else "0.0.0.0"
+        if not settings.PRODUCTION:
+            request.client_ip = request.META.get("REMOTE_ADDR", "0.0.0.0")
+        if settings.RENDER_HTTPS_ONLY:
+            try:
+                request.client_ip = str(ipaddress.ip_address(edge_ip))
+            except ValueError:
+                # Missing/ambiguous edge identity shares a restrictive bucket.
+                request.client_ip = "0.0.0.0"
         if settings.RENDER_HTTPS_ONLY:
             # Render Free forces public HTTPS and rejects private-network ingress.
             # Do not consult client-supplied forwarding headers in this mode.

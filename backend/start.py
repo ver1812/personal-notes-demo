@@ -40,6 +40,11 @@ def main():
             "ERROR startup migration failed; check database connectivity and migrations", flush=True
         )
         return 1
+    if subprocess.run(
+        [sys.executable, str(BASE / "manage.py"), "cleanup_expired"], capture_output=True
+    ).returncode:
+        print("ERROR startup cleanup failed; inspect database locally", flush=True)
+        return 1
     print("INFO startup migrations completed; starting HTTP worker", flush=True)
     os.execv(
         str(Path(sys.executable).parent / "gunicorn"),

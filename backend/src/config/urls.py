@@ -1,3 +1,4 @@
+from accounts import views as accounts
 from core.views import health
 from django.conf import settings
 from django.http import FileResponse, HttpResponseNotFound, JsonResponse
@@ -21,9 +22,17 @@ def spa(request, **kwargs):
 
 urlpatterns = [
     path("api/health/", health),
+    path("api/auth/csrf/", accounts.csrf),
+    path("api/auth/session/", accounts.session),
+    path("api/auth/signup/", accounts.signup),
+    path("api/auth/login/", accounts.signin),
+    path("api/auth/logout/", accounts.signout),
+    path("api/auth/change-password/", accounts.change_password),
+    path("api/auth/account/", accounts.delete_account),
     re_path(r"^api(?:/.*)?$", api_not_found),
     re_path(r"^(?:assets|static)(?:/.*)?$", missing_asset),
     path("", spa),
+    re_path(r"^(?:signup|signin)/?$", spa),
     re_path(r"^workspace(?:/(?:notes|folders|trash|settings))?/?$", spa),
     re_path(r"^workspace/notes/[0-9a-fA-F-]{36}/?$", spa),
 ]
