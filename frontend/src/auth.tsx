@@ -41,7 +41,7 @@ export function useSession() {
   return { session, setSession: updateSession, error };
 }
 
-export function AccountFrame({ children }: { children: ReactNode }) {
+export function AccountFrame({ children }: Readonly<{ children: ReactNode }>) {
   return <div className="account-page"><Link className="brand" to="/">
     <span className="mark">n.</span>Personal Notes</Link>
     <main className="account-card">{children}</main>
@@ -60,7 +60,7 @@ export function Entry() {
   </AccountFrame>;
 }
 
-export function AuthForm({ signup, onSession }: { signup: boolean; onSession: (session: Session) => void }) {
+export function AuthForm({ signup, onSession }: Readonly<{ signup: boolean; onSession: (session: Session) => void }>) {
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,9 +79,10 @@ export function AuthForm({ signup, onSession }: { signup: boolean; onSession: (s
       // A network failure during token refresh must not hide a successful login.
       // Mutations lazily bootstrap again if this request fails.
       void refreshCsrf().catch(() => undefined);
-    } catch (failure) { setError(failure instanceof Error ? failure.message : "Unable to continue."); }
+    } catch (error_) { setError(error_ instanceof Error ? error_.message : "Unable to continue."); }
     finally { setBusy(false); }
   }
+  const buttonLabel = signup ? "Create account" : "Sign in";
   return <AccountFrame><h1>{signup ? "Create your account" : "Welcome back"}</h1>
     <div className="retention"><strong>Use fictional sample data only.</strong>
       <p>Accounts expire 30 days after registration or your last successful sign-in. Sessions last at most 12 hours.
@@ -95,13 +96,13 @@ export function AuthForm({ signup, onSession }: { signup: boolean; onSession: (s
         autoComplete={signup ? "new-password" : "current-password"} aria-describedby="password-help" /></label>
       <p id="password-help" className="field-help">15–128 characters, including spaces or Unicode. Avoid common passwords and your username.</p>
       {error && <p role="alert" className="form-error">{error}</p>}
-      <button className="primary-button" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Sign in"}</button>
+      <button type="submit" className="primary-button" disabled={busy}>{busy ? "Please wait…" : buttonLabel}</button>
     </form>
     <Link className="secondary-link" to={signup ? "/signin" : "/signup"}>{signup ? "Already have an account? Sign in" : "Create an account"}</Link>
   </AccountFrame>;
 }
 
-export function Settings({ session, onSignedOut }: { session: Session; onSignedOut: () => void }) {
+export function Settings({ session, onSignedOut }: Readonly<{ session: Session; onSignedOut: () => void }>) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>, deleting: boolean) {
@@ -114,10 +115,10 @@ export function Settings({ session, onSignedOut }: { session: Session; onSignedO
         current_password: fields.get("current_password"), confirm: fields.get("confirm") === "on",
       } : { current_password: fields.get("current_password"), password: fields.get("password") });
       form.reset(); announceAccountChange(); onSignedOut();
-    } catch (failure) {
-      if (failure instanceof ApiError && failure.status === 401) {
+    } catch (error_) {
+      if (error_ instanceof ApiError && error_.status === 401) {
         announceAccountChange(); onSignedOut();
-      } else setMessage(failure instanceof Error ? failure.message : "Unable to continue.");
+      } else setMessage(error_ instanceof Error ? error_.message : "Unable to continue.");
     }
     finally { setBusy(false); }
   }
@@ -133,13 +134,13 @@ export function Settings({ session, onSignedOut }: { session: Session; onSignedO
         <label>Current password<input name="current_password" type="password" required maxLength={128} autoComplete="current-password" /></label>
         <label>New password<input name="password" type="password" required minLength={15} maxLength={128} autoComplete="new-password" /></label>
         <p className="field-help">15–128 characters. Avoid common passwords and your username.</p>
-        <button className="primary-button" disabled={busy}>Change password and sign out</button>
+        <button type="submit" className="primary-button" disabled={busy}>Change password and sign out</button>
       </form></section>
     <section className="settings-card"><h2>Delete account</h2><p>This permanently removes your account and its workspace.</p>
       <form className="account-form" onSubmit={(event) => void submit(event, true)}>
         <label>Current password<input name="current_password" type="password" required maxLength={128} autoComplete="current-password" /></label>
         <label className="checkbox-label"><input type="checkbox" name="confirm" required />I confirm permanent deletion of my account.</label>
-        <button className="danger-button" disabled={busy}>Permanently delete account</button>
+        <button type="submit" className="danger-button" disabled={busy}>Permanently delete account</button>
       </form></section>
     {message && <p role="alert" className="form-error">{message}</p>}
   </div>;

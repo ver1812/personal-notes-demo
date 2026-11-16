@@ -33,8 +33,8 @@ function App() {
       announceAccountChange(); signedOut();
     } catch { setSignoutError("Unable to sign out. Check your connection and try again."); }
   }
-  if (error) return <AccountFrame><p role="alert">{error}</p><button onClick={() => window.location.reload()}>Retry</button></AccountFrame>;
-  if (!session) return <AccountFrame><p role="status">Checking your session…</p></AccountFrame>;
+  if (error) return <AccountFrame><p role="alert">{error}</p><button type="button" onClick={() => window.location.reload()}>Retry</button></AccountFrame>;
+  if (!session) return <AccountFrame><output>Checking your session…</output></AccountFrame>;
   if (!signedIn) {
     if (location.pathname === "/") return <Entry />;
     return <AuthForm key={location.pathname} signup={location.pathname === "/signup"} onSession={setSession} />;
@@ -48,7 +48,7 @@ function App() {
         <a className="brand" href="/workspace/notes">
           <span className="mark">n.</span>Personal Notes
         </a>
-        <button className="signout-button" onClick={() => void signout()}>Sign out</button>
+        <button type="button" className="signout-button" onClick={() => void signout()}>Sign out</button>
       </header>
       <aside className="sidebar">
         <p className="eyebrow">YOUR WORKSPACE</p>

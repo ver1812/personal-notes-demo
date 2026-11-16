@@ -23,7 +23,9 @@ export async function api<T>(path: string, method = "GET", data?: unknown): Prom
     const fields = Object.entries(result.fields ?? {}).map(([field, errors]) =>
       `${field}: ${(errors as string[]).join(" ")}`).join(" ");
     const retry = response.headers.get("Retry-After");
-    throw new ApiError(fields || `${result.detail ?? "Request failed."}${retry ? ` Retry in ${retry} seconds.` : ""}`,
+    const retryMessage = retry ? ` Retry in ${retry} seconds.` : "";
+    const message = fields || (result.detail ?? "Request failed.") + retryMessage;
+    throw new ApiError(message,
       response.status, result.code ?? "request_failed");
   }
   if (["signup", "login", "logout", "change-password", "account"].includes(path) && method !== "GET") csrfToken = "";

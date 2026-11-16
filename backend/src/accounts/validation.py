@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 
 
 class MaximumLengthValidator:
-    def validate(self, password, user=None):
+    def validate(self, password, _user=None):
         if len(password) > 128:
             raise ValidationError(self.get_help_text())
 
@@ -14,7 +14,7 @@ class MaximumLengthValidator:
 
 
 def username(value):
-    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z0-9_]{3,30}", value):
+    if not isinstance(value, str) or not re.fullmatch(r"\w{3,30}", value, flags=re.ASCII):
         raise ValidationError({"username": ["Use 3–30 ASCII letters, digits or underscores."]})
     value = value.lower()
     if value.startswith("demo_"):
