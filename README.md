@@ -11,9 +11,11 @@ backend/
     accounts/          Custom user and migrations
     config/            Django settings, URLs and WSGI
     core/              Health endpoint and backend tests
+    notes/             Private notes, validation and ownership tests
 frontend/
   src/                 React components and styles
 scripts/               Local verification and screenshot tools
+shared/                Editor document contract fixtures
 docs/verification/     Milestone evidence and screenshots
 docs/deployment/       Deployment and verification runbook
 plan/                  Implementation source of truth
@@ -65,7 +67,7 @@ npm run check
 npm run build
 ```
 
-Python 3.13 and uv users can run `uv sync --frozen`, then the same `uv run backend/manage.py …` commands, with the database variables from `.env.example` exported and `POSTGRES_HOST` pointing to a reachable Postgres 17. Compose does not expose Postgres to the host by default. The custom user model, including normalized username, guest flag and required expiry, is defined in the initial migration. The account API uses Django sessions and CSRF; no note or guest APIs are exposed yet.
+Python 3.13 and uv users can run `uv sync --frozen`, then the same `uv run backend/manage.py …` commands, with the database variables from `.env.example` exported and `POSTGRES_HOST` pointing to a reachable Postgres 17. Compose does not expose Postgres to the host by default. The custom user model, including normalized username, guest flag and required expiry, is defined in the initial migration. Account and private note APIs use Django sessions and CSRF; guest creation remains a later increment.
 
 For Vite development use Node 24, `npm ci` and `npm run dev` inside `frontend`. In a container on the Compose network `/api` proxies to `http://app:8000`; when running Vite on the host change that proxy target to `http://localhost:8000`. Vite serves source assets; the production image uses WhiteNoise and Gunicorn from one origin.
 

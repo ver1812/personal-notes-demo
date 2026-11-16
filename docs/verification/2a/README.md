@@ -18,7 +18,7 @@ python3 scripts/notes_check.py http://localhost:8000
 
 The script creates two generated fictional registered accounts and removes each through the authenticated account deletion endpoint in `finally`; deleting those accounts cascades their notes. It never logs credentials, cookies, or request bodies. It does not reset signup throttles or call an unplanned note deletion endpoint. A cleanup failure is reported as such and does not prevent an attempt to delete the other account.
 
-The checks cover formatted creation and retrieval with a strong ETag; list summaries without body content; title/body search; cross-account list, search, read, and patch isolation; rejection of a `javascript:` link and unsupported editor nodes without persistence; missing `If-Match` returning 428 without mutation; and two simultaneous writes using one ETag yielding exactly one 200 and one 412, followed by a read of the accepted value and changed ETag. Responses are expected to be JSON and `Cache-Control: no-store`.
+The checks cover formatted creation and retrieval with a strong ETag; list summaries without body content; title/body search; cross-account list, search, read, and patch isolation; rejection of a `javascript:` link and unsupported editor nodes without persistence; missing `If-Match` returning 428 without mutation; and two simultaneous writes using one ETag yielding exactly one 200 and one 412, followed by a read of the accepted value and changed ETag. Responses are expected to be JSON and `Cache-Control: no-store, no-transform`; the latter directive preserves strong revision tags through transforming proxies.
 
 The script uses the `Browser` session/CSRF helper from `scripts/account_check.py`. It accepts HTTPS origins, or HTTP only on localhost. The live service enforces the normal signup throttle: a run consumes two registrations from the caller's available allowance. Do not reset production quota to run this check.
 
@@ -33,9 +33,10 @@ The script uses the `Browser` session/CSRF helper from `scripts/account_check.py
 
 The owner approved this split: Sol 6.1 medium implemented the model/API/Postgres tests; Sol 6.1 low implemented the narrow client schema/shared fixtures; Luna medium implemented the repeatable acceptance script/evidence draft. The coordinating agent wrote the server validator, integrated authentication/settings/routes/CI/Docker, inspected agent changes and reran the combined checks.
 
-A fresh Sol 6.1 medium reviewer inspected the combined diff independently. Two material P2 findings were fixed: Python's oversized-number JSON decoding error now returns a JSON validation response rather than 500, and numeric-host URL acceptance now matches the browser/client. The same narrow decoder correction protects the pre-existing account boundary. Regression fixtures reject invalid/ambiguous numeric hosts while preserving canonical IPv4 and valid query/fragment characters.
+A fresh Sol 6.1 medium reviewer inspected the combined diff independently; see the
+[review record](review.md). Two material P2 findings were fixed: Python's oversized-number JSON decoding error now returns a JSON validation response rather than 500, and numeric-host URL acceptance now matches the browser/client. The same narrow decoder correction protects the pre-existing account boundary. Regression fixtures reject invalid/ambiguous numeric hosts while preserving canonical IPv4 and valid query/fragment characters.
 
-The reviewer independently reran 35 editor tests and six database-free content tests and reported no remaining material findings. Those content checks used available Python 3.14; the coordinating agent's full tests used target Python 3.13 and real Postgres. This is an AI implementation review, not a professional security audit.
+The reviewer independently reran 35 editor tests and six database-free content tests at `4b466e2`, rechecked the quality-gate refactors, and reported no remaining material findings. Those content checks used available Python 3.14; the coordinating agent's full tests used target Python 3.13 and real Postgres. This is an AI implementation review, not a professional security audit.
 
 ## Interfaces and scope
 
@@ -47,4 +48,8 @@ The reviewer independently reran 35 editor tests and six database-free content t
 
 ## Hosted status
 
-Hosted 2A deployment has not yet been verified. The existing public application may still run 1C until Render is reconnected and the reviewed commit is deployed. Keep that distinction explicit; local exit evidence is not a claim of deployed behaviour.
+The initial 2A deployment `4b466e2` reached Live on Render Free (deployment `dep-dbtl11ek1f9s73d1fg6g`, 16 November 2026 at 18:51:39 UTC). HTTPS health, SPA, assets, API 404 and forwarding checks passed. The notes journey failed because the public proxy weakened the origin's strong ETag; all generated accounts were deleted.
+
+Fix `68253470f1da0464a9b1343f6fcf628458ac52bc` adds notes-only `no-transform` alongside `no-store`, retaining strict strong If-Match comparison. The fresh reviewer found no material issue in that fix; 55 backend tests passed again. Cloudflare documents [origin no-transform as preventing compression changes](https://developers.cloudflare.com/speed/optimization/content/compression/). Deployment and the complete hosted journey for this fix are still pending; do not treat the initial deployment as a passed hosted exit check.
+
+Source implementation: `68253470f1da0464a9b1343f6fcf628458ac52bc`. [CI passed](https://github.com/ver1812/personal-notes-demo/actions/runs/43934597505), including all backend/frontend/secret checks, the account exit check, production TLS preflight and clean-stack notes exit check. SonarCloud quality gate passed.
