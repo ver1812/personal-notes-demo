@@ -106,10 +106,7 @@ def check_spoofed_addresses(origin):
             "POST",
             bogus,
             expected=401 if index < 4 else 429,
-            headers={
-                "X-Forwarded-For": f"198.51.100.{index + 1}",
-                "CF-Connecting-IP": f"203.0.113.{index + 1}",
-            },
+            headers={"X-Forwarded-For": f"198.51.100.{index + 1}"},
         )
 
 
@@ -149,8 +146,8 @@ def run(origin):
             "POST",
             {"current_password": credentials[0]["password"], "password": replacement},
         )
-        assert not browsers[0].signed_in() and not second_session.signed_in()
         credentials[0]["password"] = replacement
+        assert not browsers[0].signed_in() and not second_session.signed_in()
         browsers[0].bootstrap()
         browsers[0].request("login", "POST", credentials[0])
         browsers[0].bootstrap()

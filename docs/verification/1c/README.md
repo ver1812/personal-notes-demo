@@ -3,8 +3,9 @@
 Issue: [#7](https://github.com/ver1812/personal-notes-demo/issues/7).
 Branch: `codex/7-registered-sessions`, from merged 1B `084216a`.
 
-Implementation and local checks are complete. Hosted exit checks and independent
-review remain pending; unchecked plan items are not completion claims.
+Implementation, local verification and the hosted functional checks passed. Independent
+authentication-diff review remains required before completing the exit checklist or merging.
+[PR #8](https://github.com/ver1812/personal-notes-demo/pull/8) records the current review state.
 
 ## Local evidence — 16 November 2026
 
@@ -16,7 +17,8 @@ review remain pending; unchecked plan items are not completion claims.
 - Cleanup runs in bounded batches of 100 and prunes expired accounts, sessions, cache
   throttle records and Axes attempts. Repeating it is safe. Cascading workspace relations
   will be added with their models in later increments.
-- Ruff and migration drift checks; TypeScript/build and npm audit pass.
+- Ruff and migration drift checks; TypeScript/build and npm audit pass. A pinned
+  `pip-audit==2.10.1` audit of the runtime environment found no known vulnerabilities.
 - Clean Compose exit check passes: empty-DB migrations, routes/assets, full generated
   two-account journey, logout/login, password invalidation, deletion and persistence fixture
   after service replacement. Local parallel sign-ins took 0.065 and 0.063 seconds.
@@ -59,7 +61,9 @@ it consumes the normal three-signups/hour/IP limit.
   share a restrictive fallback bucket. Caller `X-Forwarded-For` is never used. Local
   development uses the socket peer; generic production CIDR mode conservatively shares
   a proxy bucket and needs a separately verified client-address policy for another host.
-  Actual hosted forged-header lockout verification remains pending.
+  The hosted X-Forwarded-For lockout probe passed; a forged CF-Connecting-IP was
+  rejected upstream by Cloudflare (403 / error 1000), so no application-trust claim
+  is inferred from that blocked request.
 - Forms and navigation memory reset at account transitions; cross-tab changes trigger
   a session refresh, and focus/periodic checks catch expiry. Older session-read responses
   cannot overwrite a newer login/logout. No query/editor cache exists in this increment;
@@ -78,10 +82,61 @@ Open http://localhost:8000, create a fictional account, sign out/sign in, then o
 Settings to change its password or confirm deletion. `cleanup_expired` is also available
 as a management command and runs after migrations at startup and before account admission.
 
-## Hosted exit check — pending
+## Hosted functional checks — 16 November 2026
 
-Deploy only after source CI passes. Repeat signup → sign-out → sign-in on the real HTTPS
-origin, verify secure cookie flags and anonymous/authenticated CSRF rejection, measure
-both concurrent legitimate sign-ins and Free-instance memory, and verify that spoofed
-client-address headers cannot bypass lockout. Record deployed SHA and actual observations
-here. Keep the service Free, automatic deploys off and secrets in Render only.
+- Source `0a8d408f252dd54854cc352c02b8c57fa69a8fac`, Render deployment
+  `dep-dbtdh9jm8hqs73ajoo80`, live at 10:20:09 UTC. [Source CI passed](https://github.com/ver1812/personal-notes-demo/actions/runs/43847512016),
+  including backend, frontend, both integrations, Gitleaks and SonarCloud.
+- Real HTTPS signup → sign-out → sign-in passed with two generated fictional accounts;
+  the browser repeated this journey with a third fictional account, including uppercase
+  username sign-in and Enter-key submission. Settings deep-link reload passed.
+- Actual session cookie: Secure, HttpOnly, SameSite=Lax, expiry no later than 12 hours.
+  CSRF cookie Secure. Login rotated the CSRF cookie. API responses no-store.
+- Missing/bad CSRF and hostile Origin were rejected on anonymous mutations. Missing
+  CSRF was also rejected for authenticated password change and account deletion.
+- Password change invalidated both existing sessions, including the current one. The
+  new password signed in successfully. Another account's session remained valid.
+  Deletion required explicit confirmation and the current password.
+- Both distinct-account concurrent sign-ins in the first lifecycle probe succeeded.
+  Its latency values were lost when a later diagnostic assertion failed, so no numeric
+  times are claimed for that pair. A follow-up timed two simultaneous legitimate sign-ins
+  to the existing browser fixture: **4.394 and 3.135 seconds**. Same-user renewal is
+  deliberately serialized by the user-row lock. These are warm request measurements,
+  not a load test or a claim about sustained throughput.
+- Render one-minute memory samples over 10:20–10:25 UTC reached **95,453,180 bytes**
+  (about 91 MiB) against **536,870,900 bytes** (512 MiB). Sampling can miss short peaks;
+  no worker failure/OOM appeared in the inspected logs. One worker/two threads and
+  Django's default Argon2 parameters remain unchanged.
+- Four failed login responses were 401; fifth and sixth were 429 with retry information,
+  despite a different forged X-Forwarded-For value each time. Cloudflare rejected a forged
+  CF-Connecting-IP with 403 / error 1000. The original check incorrectly expected that
+  provider-rejected request to reach Django; the script now varies only the supported XFF
+  diagnostic. The lifecycle assertions before it passed and both generated accounts were
+  deleted by the script's finally block. This was a probe assumption fix, not weakened
+  authentication or certificate validation. Separate follow-up lockout/cookie checks passed.
+- Signup throttling returned 429 with Retry-After after the normal three attempts/hour/IP.
+  It was left enabled; no quota resets or bypasses were used to repeat hosted tests.
+- All three hosted test accounts were deleted through their own password-protected APIs.
+  The earlier 1B inactive fixture is subject to the newly implemented expiry cleanup.
+- Provider application-log samples contain fixed sanitised events for Django/CSRF/Axes;
+  no request bodies, cookie values or query strings appeared in the sample. This does not
+  establish all provider-internal logging or retention.
+- Render remains Free, auto-deploy off; Neon remains the existing Free database. Runtime
+  secrets remain solely in the provider. Repository visibility remains private.
+
+The scripted lifecycle's first failed run is retained as ignored diagnostic evidence;
+its status is not presented as a wholly green run. The individual hosted assertions,
+follow-up probes and browser journey collectively verify the required functional checks.
+The corrected full script also runs against a fresh disposable local database in CI.
+
+![Hosted account settings, desktop](hosted-settings-desktop.jpg)
+
+[Mobile signup](hosted-signup-mobile.jpg) and [mobile settings](hosted-settings-mobile.jpg)
+were checked at 390×844; desktop at 1440×900. No horizontal overflow, browser console
+warnings/errors or CSP errors were observed.
+
+## Review handoff
+
+Independent authentication-diff review is still pending. The last 1C plan checkbox remains
+unchecked because it explicitly includes this review. Do not merge or close #7 until the
+review and any resulting fixes are recorded. Later note/editor/guest increments are untouched.

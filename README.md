@@ -1,6 +1,6 @@
 # Personal Notes Demo
 
-A security-focused Python/full-stack portfolio project. Increment 1C adds registered accounts, database sessions and account settings to the Django/Postgres application and React workspace shell. Writing and saving notes come next. Use fictional sample data only. Hosted 1C verification is in progress; see the milestone evidence below.
+A security-focused Python/full-stack portfolio project. Increment 1C adds registered accounts, database sessions and account settings to the Django/Postgres application and React workspace shell. Writing and saving notes come next. Use fictional sample data only. The account flows are hosted on Render Free with Neon Free Postgres; see the milestone evidence below. Independent review is required before merging the authentication work.
 
 ## Repository layout
 
@@ -26,12 +26,13 @@ beside the Django app they exercise. Build output, caches, local environment fil
 logs are ignored. CI retains raw logs as downloadable workflow artifacts; checked-in
 verification documents keep the commands, outcomes and selected screenshots.
 
-## Hosted skeleton
+## Hosted application
 
-[Open the hosted shell preview](https://personal-notes-demo.onrender.com/workspace/notes).
-This is the same labelled workspace shell, not a finished notes application. It cannot
-sign you in or save notes yet. Free hosting sleeps when idle, so the first visit can
-be slow. Source remains private; the shell URL is publicly reachable.
+[Open Personal Notes](https://personal-notes-demo.onrender.com).
+Create a fictional account, sign out/sign in, and open Settings to change its password
+or confirm deletion. The workspace still has labelled placeholders for notes and editing.
+Free hosting sleeps when idle, so the first visit can be slow. Source remains private;
+the application URL is publicly reachable.
 
 ## Try it locally
 
