@@ -3,13 +3,14 @@
 Issue: [#7](https://github.com/ver1812/personal-notes-demo/issues/7).
 Branch: `codex/7-registered-sessions`, from merged 1B `084216a`.
 
-Implementation, local verification and the hosted functional checks passed. Independent
-authentication-diff review remains required before completing the exit checklist or merging.
+Implementation, local verification and the hosted functional checks passed. The
+[independent authentication review](review.md) found two P2 input-boundary errors; both
+are fixed and independently verified. Post-fix HTTPS verification passed. **1C is complete.**
 [PR #8](https://github.com/ver1812/personal-notes-demo/pull/8) records the current review state.
 
 ## Local evidence — 16 November 2026
 
-- 34 backend tests pass against PostgreSQL 17, including real Argon2, username/password
+- 36 backend tests pass against PostgreSQL 17, including real Argon2, username/password
   rules, anonymous/authenticated CSRF failures, session rotation, fixed session deadline,
   account expiry before cleanup, two-session password invalidation and confirmed deletion.
 - Transaction tests run simultaneous signups at a one-account limit: one 201 and one 409.
@@ -41,7 +42,7 @@ it consumes the normal three-signups/hour/IP limit.
   every implemented mutation, including anonymous signup/login/logout. Login rotates the
   session and CSRF secret. Client refreshes CSRF after login and lazily before mutations.
 - Argon2 uses Django's default cost (100 MiB per hash), with no reduced-cost production
-  hasher. Production remains one Gunicorn worker/two threads pending hosted measurement.
+  hasher. Production retains one Gunicorn worker/two threads after hosted measurement.
 - Registered admission locks the seeded pool row before counting/inserting. Account
   renewal, password change, deletion and cleanup coordinate through user row locks.
   Expired accounts cannot sign in to renew themselves. Ordinary use does not renew account
@@ -137,6 +138,16 @@ warnings/errors or CSP errors were observed.
 
 ## Review handoff
 
-Independent authentication-diff review is still pending. The last 1C plan checkbox remains
-unchecked because it explicitly includes this review. Do not merge or close #7 until the
-review and any resulting fixes are recorded. Later note/editor/guest increments are untouched.
+The [independent authentication review](review.md) is complete through `3f87bcf`, with
+no outstanding material findings. Both input-validation fixes have regression coverage.
+Final application source: `3f87bcf07dd06abc48da36f6c1cb1ec8497ace01`.
+Render deployment `dep-dbtdr3utlv9c73f2r0og` became live at **10:41:13 UTC**.
+[Reviewed source CI passed](https://github.com/ver1812/personal-notes-demo/actions/runs/43850619469),
+including all 36 backend tests and both integrations. On this exact deployment, real
+HTTPS probes returned JSON 400 for the bounded deeply nested payload and generic JSON
+401 for lone high/low surrogate passwords. Health, SPA/assets, API/admin/missing-asset
+errors, security/forwarding headers and HTTP-to-HTTPS checks passed again.
+
+The original lifecycle/cookie/concurrency checks above apply to unchanged account
+behaviour; the review fixes only reject additional malformed inputs. Review and
+functional exit checks are complete. Later note/editor/guest increments are untouched.
