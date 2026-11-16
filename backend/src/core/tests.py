@@ -15,7 +15,7 @@ class SkeletonTests(TestCase):
         self.assertEqual(response.json(), {"status": "ok"})
 
     def test_unknown_api_paths_return_json(self):
-        for route in ["/api", "/api/missing/", "/api/auth/login/"]:
+        for route in ["/api", "/api/missing/", "/api/auth/missing/"]:
             response = self.client.get(route)
             self.assertEqual(response.status_code, 404)
             self.assertEqual(response.json(), {"detail": "Not found."})

@@ -526,3 +526,29 @@ input::placeholder {
     font-size: 10px;
   }
 }
+.account-page { min-height: 100vh; padding: 32px 20px; }
+.account-page > .brand { max-width: 540px; margin: 0 auto 32px; }
+.account-card { background: white; max-width: 540px; margin: auto; padding: 32px; border: 1px solid #dce3ee; border-radius: 12px; }
+.account-card h1 { font-size: 28px; }
+.account-card p, .settings-card p { line-height: 1.6; }
+.account-footnote { text-align: center; font-size: 12px; color: #596b83; }
+.retention { border-left: 3px solid #2967d8; background: #f2f6fd; padding: 14px 18px; margin: 24px 0; font-size: 13px; }
+.retention p:last-child { margin-bottom: 0; }
+.account-form { display: grid; gap: 16px; }
+.account-form label { display: grid; gap: 8px; font-size: 14px; font-weight: 600; }
+.account-form input { width: 100%; min-width: 0; border: 1px solid #a9b6c8; border-radius: 6px; padding: 12px; background: white; color: #23314a; }
+input:focus-visible, button:focus-visible { outline: 3px solid #2967d8; outline-offset: 3px; }
+.field-help { font-size: 12px; color: #52637b; margin: -6px 0 0; line-height: 1.5; }
+.primary-button, .primary-link, .danger-button { border: 0; border-radius: 6px; padding: 13px 18px; background: #245ac1; color: white; font-weight: 600; text-align: center; cursor: pointer; }
+.primary-link { display: block; }
+.secondary-link { display: block; text-align: center; margin-top: 20px; text-decoration: underline; color: #245ac1; }
+.danger-button { background: #a62d36; }
+button:disabled { opacity: .65; }
+.form-error { background: #fff0f0; color: #8b2630; padding: 12px; border-radius: 6px; line-height: 1.6; }
+.settings-grid { display: grid; gap: 20px; max-width: 660px; }
+.settings-card { background: white; border: 1px solid #dce3ee; border-radius: 8px; padding: 24px; }
+.settings-card h2 { margin-top: 0; font-size: 20px; }
+.account-form .checkbox-label { display: flex; align-items: flex-start; line-height: 1.5; }
+.checkbox-label input { width: auto; margin-top: 4px; }
+.signout-button { background: white; color: #245ac1; border: 1px solid #a9b6c8; border-radius: 6px; padding: 10px 14px; cursor: pointer; }
+@media (max-width: 600px) { .account-card { padding: 24px 20px; } .account-page { padding: 24px 16px; } .account-card h1 { font-size: 25px; } }

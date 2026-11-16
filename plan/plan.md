@@ -77,7 +77,7 @@ Evidence for 1A: [commands, results and desktop/mobile captures](../docs/verific
 The actual HTTPS, redeploy-persistence and idle/cold-start checks passed on
 15 November 2026. [1B evidence](../docs/verification/1b/README.md) records the deployed
 commit and measurements. [PR #6](https://github.com/ver1812/personal-notes-demo/pull/6)
-awaits independent review before merge; authentication remains in 1C.
+was merged as `084216a`; authentication is implemented in 1C.
 
 - [x] Verify [Render Free](https://render.com/docs/free) and [Neon Free](https://neon.com/pricing) terms and zero-spend settings at provisioning time. Use free tiers only; use no payment method where an overage cannot otherwise be prevented. If unavailable, keep Compose runnable, report the hosted check as blocked and revisit free hosting. Never substitute a paid tier.
 - [x] Configure the runtime secret and TLS database connection in the hosting provider, not the image or PR CI. Fail startup on missing production settings or failed migrations. Keep persistent data out of the web service filesystem. Use one Gunicorn worker/two threads as an initial measurement point.
@@ -87,13 +87,17 @@ awaits independent review before merge; authentication remains in 1C.
 
 ### 1C — Registered accounts and real sessions
 
+Evidence: [1C implementation and hosted checks](../docs/verification/1c/README.md).
+The [independent authentication review](../docs/verification/1c/review.md), its two fixes,
+36 backend tests and actual HTTPS verification are complete in [PR #8](https://github.com/ver1812/personal-notes-demo/pull/8).
+
 **Input:** 1A locally; 1B for hosted verification. **Output:** a visitor can create an account, sign out and return to their own empty workspace.
 
-- [ ] Build CSRF/session bootstrap, sign-up/login/logout, expiry enforcement and the registered admission pool. Implement cleanup and expiry now, before enabling public account creation. Add tests with a controlled clock.
-- [ ] Use Django auth/Argon2 and configured password validators. Add Axes, creation/current-password throttles and the database cache. Include password change and confirmed deletion. Do not expose privilege or guest fields in registration.
-- [ ] Wire entry, authentication and settings forms. Disclose sample-data use, the 30-day rule and lack of forgotten-password recovery. Clear queries, editor memory and navigation state on sign-out or account switch.
-- [ ] Test valid and invalid input, normalisation, missing/invalid CSRF on anonymous and authenticated writes, session rotation, password-change invalidation across two sessions, expiry before cleanup, and confirmed deletion.
-- [ ] **Exit check:** repeat sign-up → sign-out → sign-in on the real HTTPS origin using disposable accounts. Verify cookie flags and CSRF failures; check two concurrent legitimate sign-ins against the free instance's memory and latency. Adjust worker concurrency before reducing password-hashing cost. Record measured results and have the auth diff reviewed.
+- [x] Build CSRF/session bootstrap, sign-up/login/logout, expiry enforcement and the registered admission pool. Implement cleanup and expiry now, before enabling public account creation. Add tests with a controlled clock.
+- [x] Use Django auth/Argon2 and configured password validators. Add Axes, creation/current-password throttles and the database cache. Include password change and confirmed deletion. Do not expose privilege or guest fields in registration.
+- [x] Wire entry, authentication and settings forms. Disclose sample-data use, the 30-day rule and lack of forgotten-password recovery. Clear queries, editor memory and navigation state on sign-out or account switch.
+- [x] Test valid and invalid input, normalisation, missing/invalid CSRF on anonymous and authenticated writes, session rotation, password-change invalidation across two sessions, expiry before cleanup, and confirmed deletion.
+- [x] **Exit check:** repeat sign-up → sign-out → sign-in on the real HTTPS origin using disposable accounts. Verify cookie flags and CSRF failures; check two concurrent legitimate sign-ins against the free instance's memory and latency. Adjust worker concurrency before reducing password-hashing cost. Record measured results and have the auth diff reviewed.
 
 ### 2A — Store, validate and retrieve private notes
 

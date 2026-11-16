@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import urllib.error
 import urllib.request
 import uuid
@@ -49,6 +50,7 @@ try:
     assert json.loads(request("/api/missing/", 404, "application/json")) == {"detail": "Not found."}
     request("/assets/missing.js", 404, "text/plain")
     request("/workspace/not-a-view", 404)
+    run(sys.executable, "scripts/account_check.py", f"http://localhost:{port}")
     create = """from django.contrib.auth import get_user_model
 from django.utils import timezone
 from datetime import timedelta

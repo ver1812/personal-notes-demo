@@ -152,3 +152,9 @@ same code/configuration shape and the checked-in tests. Do not turn on productio
 DEBUG or publish environment dumps, raw connection errors, browser traces or keys.
 Provider-managed access/build logs are outside this formatter policy and have not
 been inspected; record that verification during the actual hosted check.
+
+## Account-enabled runtime (1C)
+
+Startup now runs `cleanup_expired` after migrations and before listening. Registration uses the same bounded cleanup before locking the admission pool. Session/account expiry is checked before private actions, independently of cleanup. The public Render mode reads the single edge-overwritten `CF-Connecting-IP` for auth throttles; caller X-Forwarded-For is discarded. See [1C evidence](../verification/1c/README.md) for actual HTTPS cookie/CSRF/concurrency measurements, the provider-rejected forged-header probe and the completed independent review/fixes.
+
+To repeat the account journey with two generated disposable fictional accounts, use `python3 scripts/account_check.py https://personal-notes-demo.onrender.com`. This consumes two of the normal three signups/hour/IP; let the limit expire rather than resetting it. The script deletes its own generated accounts through the authenticated API. It never prints passwords or cookies.

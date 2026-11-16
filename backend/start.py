@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
+MANAGE_PY = str(BASE / "manage.py")
 sys.path.insert(0, str(BASE / "src"))
 
 
@@ -23,7 +24,7 @@ def main():
     if runtime["PRODUCTION"]:
         command = [
             sys.executable,
-            str(BASE / "manage.py"),
+            MANAGE_PY,
             "check",
             "--deploy",
             "--fail-level",
@@ -33,12 +34,17 @@ def main():
             print("ERROR startup deployment checks failed; inspect settings locally", flush=True)
             return 1
     result = subprocess.run(
-        [sys.executable, str(BASE / "manage.py"), "migrate", "--noinput"], capture_output=True
+        [sys.executable, MANAGE_PY, "migrate", "--noinput"], capture_output=True
     )
     if result.returncode:
         print(
             "ERROR startup migration failed; check database connectivity and migrations", flush=True
         )
+        return 1
+    if subprocess.run(
+        [sys.executable, MANAGE_PY, "cleanup_expired"], capture_output=True
+    ).returncode:
+        print("ERROR startup cleanup failed; inspect database locally", flush=True)
         return 1
     print("INFO startup migrations completed; starting HTTP worker", flush=True)
     os.execv(
