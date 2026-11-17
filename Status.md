@@ -1,106 +1,61 @@
 # Project status and restart instructions
 
-Updated: 17 November 2026. Completion is in progress; verify live Git/CI state before resuming.
+Updated: 17 November 2026. Always verify live Git/CI state before new work.
 
-## Current completion update
+## Completed increments
 
-- Hosted Brotli acceptance passed in full on 17 November, including exact 200/412 race behavior, persisted winner, owner isolation and deletion of both generated accounts.
-- Handoff commit `2e5f0c7` passed repository CI, but SonarQubeCloud failed on four CI dependency-installation findings. Authenticated inspection identified them; a narrow CI hardening fix is being validated. No check was suppressed or access setting changed.
-- Existing issue #9 and draft PR #10 remain in use. Merge, Render main-branch restoration and feature-branch cleanup remain pending final CI.
-- The older handoff below is historical where superseded by this update. Do not rerun hosted signup acceptance unnecessarily; the normal quota remains enforced.
+**1A, 1B, 1C and 2A are merged. Stop here; 2B has not started.**
 
-## Where we are
+- Repository: private `ver1812/personal-notes-demo`. Source of truth: [guidance](guidance.md), then [implementation plan](plan/plan.md).
+- [2A PR #10](https://github.com/ver1812/personal-notes-demo/pull/10) merged at 16:28:36 UTC on 17 November 2026 as `58087e3674f5dc55dcec066ca71b9d120e681e30`. [Issue #9](https://github.com/ver1812/personal-notes-demo/issues/9) closed automatically.
+- Final reviewed feature head: `58b108af24df2091dfd80dffcc8e9c6d2f512f3a`. Both push and PR CI passed, including backend/frontend/secret checks, account/runtime checks and the clean-stack notes persistence/concurrency exit check. [PR CI run](https://github.com/ver1812/personal-notes-demo/actions/runs/44125695391). SonarCloud also passed; no check was suppressed.
+- The merged `codex/9-private-notes` branch was deleted locally and remotely. Local main was fast-forwarded to the merge. This documentation-only closure records the observed result. [Main merge CI passed](https://github.com/ver1812/personal-notes-demo/actions/runs/44126198642) on `58087e3`, including all four repository jobs. The separate Sonar main check completed neutral; the final PR quality gate passed. Recheck latest CI if new commits are added.
 
-- Repository: private `ver1812/personal-notes-demo`.
-- Source of truth: [guidance.md](guidance.md), then [plan/plan.md](plan/plan.md).
-- **1A, 1B and 1C are merged.** Main includes the reviewed authentication increment; the 1C merge was `a24998d55c4697d15863ed1224b8ea1d903af803`.
-- **2A is implemented and locally verified, but its hosted acceptance and merge are unfinished.** Do not begin 2B yet.
-- Existing issue: [#9](https://github.com/ver1812/personal-notes-demo/issues/9). Existing draft PR: [#10](https://github.com/ver1812/personal-notes-demo/pull/10).
-- Branch: `codex/9-private-notes`. Resume this branch/issue/PR; do not create duplicates or overwrite it from main.
-- The browser UI still shows workspace placeholders. The editor and autosave are **2B**. 2A supplies the private notes API and shared editor schema, not a usable writing screen.
+## 2A verification and supported behavior
 
-## 2A implementation and evidence
+2A supplies owned create/list/detail/PATCH, bounded editor JSON validation and derived search/preview text, owner-scoped search, serialized quota admission, session revalidation and strong ETag conditional saves. Folder relationships/trash lifecycle remain 3A. The editor schema is shared with the client, but the browser workspace still shows placeholders; editor UI and autosave remain 2B.
 
-Implemented: owned create/list/detail/PATCH, strict bounded editor JSON validation, server-derived search/preview text, owner-scoped search, quota admission locks, session revalidation, and exact strong ETag conditional saves. Folder relationships and trash lifecycle are deferred to 3A.
+- 55 backend tests on Python 3.13/Postgres 17; 35 editor tests on Node 24; TypeScript/build/audit and Ruff checks passed. Three transport tests include a real Brotli round trip. Final CI reran the configured suites.
+- The existing independent implementation review fixed oversized JSON integer decoding and numeric URL-host discrepancies and found no remaining material issue. The small completion diff received a separate read-only check with no material finding. These are AI reviews, not professional security audits.
+- **Hosted Brotli acceptance passed in full on 17 November 2026:** two real accounts, formatted-note persistence with strong tags, summaries/body search, cross-account isolation, invalid content rejected without mutation, missing If-Match 428, concurrent saves exactly one 200/one 412 and persisted winner, and authenticated deletion of both generated accounts with cascading notes. No quota bypass or administrative fixture was used.
+- Read-only HTTPS checks passed for health, SPA, assets, API/missing asset/admin 404s, forwarding headers and HTTP-to-HTTPS redirect with certificate validation enabled.
+- See [2A evidence and interfaces](docs/verification/2a/README.md) and [independent implementation review](docs/verification/2a/review.md).
 
-Verified:
+## Hosted configuration and known limitation
 
-- **55 backend tests**, target Python 3.13 / Postgres 17.
-- **35 editor tests**, Node 24; TypeScript/build/npm audit passed.
-- Clean Compose `python3 scripts/exit_check.py --notes` passed again after the proxy-header change: formatted persistence, account separation/search, invalid writes rejected without mutation, missing If-Match 428, simultaneous saves exactly 200/412, cleanup and persistence after service replacement.
-- Production runtime/TLS check and HTTPS route/security-header checks passed.
-- Independent Sol 6.1 medium review found oversized-number JSON decoding and URL host parsing defects; both were fixed with regressions. No remaining material findings in the implementation, header fix or final transport diff.
-- Last verified application-source CI: [6825347 run](https://github.com/ver1812/personal-notes-demo/actions/runs/43934597505), all checks including SonarCloud passed. Documentation commit `cf5488b` also passed CI. The final handoff/transport commit needs its own CI result checked after push.
-- Final checker adds **3 passing transport tests**, including real Brotli round trip. These test harness transport, not new product behavior.
+- Origin: <https://personal-notes-demo.onrender.com>. Render service `srv-dbt2jegae00c739fu7u0` remains **Free**; Neon remains Free. Do not add payment methods or upgrade resources.
+- Actual accepted live application source: `68253470f1da0464a9b1343f6fcf628458ac52bc`, Render deployment `dep-dbtl6igae00c73e8o69g`, originally Live at 19:03:12 UTC on 16 November and reconfirmed Live on 17 November. Later commits update checker/docs/CI and equivalent APIs in the editor module that is not mounted yet; the compiled SPA asset names remained unchanged. No redeployment was needed for the closure.
+- Render's source branch was restored and verified as **main** before deleting the feature branch. Automatic deployment remains **Off**. Browser fallback used the owner's existing Firefox session; no account access or billing settings changed. Connector discovery found Render but it was not connected in this chat; GitHub connector reads returned 404, so the authenticated GitHub CLI handled repository operations.
+- **Retained transport limitation:** Brotli-capable requests receive strong tags and pass hosted acceptance. Identity/gzip-only clients can receive proxy-weakened ETags and cannot save using those returned weak tags. Do not remove `W/`, relax If-Match semantics or describe universal strong-tag delivery as verified.
+- The separate SonarQubeCloud GitHub app automatically analyses this repository; no checked-in Sonar workflow, branch protection or rulesets were present. The owner suspects this repository was included through overly broad app access from another project. That access was not changed. Its final findings were resolved by frozen/no-build CI installation and direct environment execution, plus two equivalent string API substitutions.
 
-See [2A evidence](docs/verification/2a/README.md) and [independent review](docs/verification/2a/review.md). Raw logs are ignored under `artifacts/2a/`; CI retains downloadable artifacts.
-
-## Exact hosted state and outstanding problem
-
-- Public origin: <https://personal-notes-demo.onrender.com>.
-- Render service: `srv-dbt2jegae00c739fu7u0`, Free plan. Neon remains Free. Do not add a payment method or upgrade resources.
-- Current observed live source: **`68253470f1da0464a9b1343f6fcf628458ac52bc`**.
-- Render deployment: `dep-dbtl6igae00c73e8o69g`, observed Live at **19:03:12 UTC, 16 November 2026**.
-- Service Git branch was set to `codex/9-private-notes`; restore/verify `main` when merging and deleting the branch. Keep manual deployment settings unless explicitly instructed otherwise.
-- Render plugin is installed but its calls return an unknown-tool error. The successful fallback was the owner's signed-in normal Chrome Render dashboard. Browser controls were intermittent; the owner manually deployed the final source. Do not ask the owner to sign in inside ChatGPT again by default.
-
-The original Python checker did not negotiate Brotli. Render compresses responses with Brotli; Cloudflare decompression for identity/gzip-only clients weakens ETags. `no-store, no-transform` alone did not eliminate this. A same-note diagnostic observed **strong ETags for `br` / `gzip, br` requests**, and **weak ETags for identity/gzip-only requests**. The server correctly rejects weak If-Match tokens. Do not strip `W/`, relax preconditions or claim this limitation is resolved universally.
-
-The checker now has `--brotli`, using **dev-only pinned `brotli==1.2.1`**, decoding Brotli/gzip before JSON. It retains strong-tag assertions. The full two-account hosted acceptance with that transport has **not run**.
-
-All generated accounts were deleted through their authenticated account APIs. The normal IP signup quota (3/hour) was used by acceptance/diagnostic runs. The next fixed window starts **20:00 UTC on 16 November 2026**; if resuming later this date restriction is already past. Never reset production throttles or create admin fixtures to bypass it.
-
-## Remaining 2A steps, in order
-
-1. Read current Git status, PR #10, issue #9 and CI for the latest handoff commit. Preserve any owner edits. Reuse existing independent-review evidence; do not restart the implementation or full agent team.
-2. Run the Brotli-capable hosted checker after the signup allowance is available. With uv installed:
-
-   ```sh
-   uv run --frozen python scripts/notes_check.py https://personal-notes-demo.onrender.com --brotli
-   ```
-
-   Or use Docker (already used successfully in this project):
-
-   ```sh
-   docker build --target checks -t notes-checks .
-   docker run --rm -v "$PWD/scripts:/app/scripts:ro" notes-checks .venv/bin/python scripts/notes_check.py https://personal-notes-demo.onrender.com --brotli
-   ```
-
-3. Require all hosted stages to pass, including exactly one successful concurrent save, persisted winner, owner isolation and account cleanup. If another failure occurs, preserve the result, fix its cause and rerun affected checks; do not label the hosted exit check passed.
-4. Update evidence, this status file and PR body with actual final results/source/deployment. Explicitly retain the identity/gzip-only transport limitation unless a verified fix removes it. Checker/docs-only commits do not require redeploying unchanged app code.
-5. When review, hosted acceptance and final CI are green, finish the established workflow: mark PR ready, merge, verify issue #9 closed, delete the feature branch locally/remotely, synchronize main, verify clean Git state and main CI. Verify Render follows `main`, changing its branch setting if needed; do not leave it pointing at a deleted feature branch.
-6. Report evidence and local instructions. Stop before 2B.
-
-## How to try the current work locally
+## Try 2A locally
 
 ```sh
 docker compose up --build --wait
 python3 scripts/notes_check.py http://localhost:8000
 ```
 
-The browser at <http://localhost:8000/workspace/notes> offers accounts/settings and placeholders. The script demonstrates the notes API using two generated accounts and deletes them afterward. For an isolated fresh-stack exit check, use `python3 scripts/exit_check.py --notes`; it leaves the ordinary Compose database untouched.
+The checker demonstrates the notes API using two disposable accounts and deletes them afterward. The browser at <http://localhost:8000/workspace/notes> provides accounts/settings and placeholders. For an isolated clean-stack check: `python3 scripts/exit_check.py --notes`; the ordinary Compose database is untouched.
 
-## What “Start 2A”, “Start 2B”, etc. means
+Hosted repetition requires pinned development dependencies and consumes two normal signup slots; no repeat is needed for this completed acceptance:
 
-Treat **“Start <ID>”** as permission to implement **only that named increment** from the plan, following the established issue → branch → implementation → tests/exit check → independent review → evidence → verified merge/issue closure/branch cleanup workflow. Stop before the next increment. Keep the repository private and hosting Free; do not change billing, reset quotas or grant additional access. Ask only for an unavoidable account/access action or a consequential change outside the approved scope.
+```sh
+docker build --target checks -t notes-checks .
+docker run --rm -v "$PWD/scripts:/app/scripts:ro" notes-checks .venv/bin/python scripts/notes_check.py https://personal-notes-demo.onrender.com --brotli
+```
 
-Always read this file, guidance and plan first. Verify the predecessor is complete and merged. For a new increment create its issue first, then a `codex/` branch from updated `main`. If the named increment already has an open issue/branch/PR, **resume it**. If its predecessor is unfinished, finish/identify that prerequisite before starting new feature work. “Start 2A” currently means completing the remaining steps above, not rebuilding 2A.
+## Resume rules and remaining increments
 
-Use subagents for independent bounded tasks when the owner asks for them. The agreed mix was Sol 6.1 medium (implementation/review), Sol 6.1 low (small specified work), and Luna medium (bounded scripts/docs), with the primary agent integrating and checking the final result. Conserve quota: do not repeat completed reviews or spin up a full team just to finish this handoff.
+“Start <ID>” authorizes only that increment and its established issue → branch → implementation → verification → review → evidence → merge/issue closure/branch cleanup workflow. Read this file, guidance and plan first. Verify the predecessor is merged; create a new issue and `codex/` branch from updated main for a new increment, or resume its existing issue/branch/PR. Keep the repository private and hosting Free; do not reset quotas or grant access. Do not start a later increment without the owner's instruction.
 
-Suggested next-chat prompt:
-
-> Read Status.md, guidance.md and plan/plan.md. Resume 2A only from the existing issue #9, PR #10 and codex/9-private-notes branch. Finish the remaining verification and closure steps in Status.md. Do not repeat completed implementation or start 2B. Report evidence and how I can try it locally.
-
-## What remains after 2A
+The primary agent handled this completion. The owner permitted one separate bounded reviewer; no implementation was delegated. Do not restart the previous agent team or repeat completed reviews on resume.
 
 | Increment | Deliverable |
 | --- | --- |
-| 2B | Actual editor UI, autosave, save failures and two-tab conflict recovery |
+| 2B | Editor UI, autosave, save failures and two-tab conflict recovery |
 | 3A | Folders, move/unfile, Trash, restore and permanent deletion |
 | 3B | Isolated one-click guest demo and expiry/cleanup journeys |
-| 3C | Desktop/mobile polish, keyboard accessibility and full browser rehearsals |
+| 3C | Desktop/mobile polish, keyboard accessibility and browser rehearsals |
 | 4A | Final security checks, threat model and independent assessment |
-| 4B | Final deployment, reproducible reviewer handoff and v0.1.0 release |
-
-2A has a small verification/closure remainder. The complete application still has six planned increments; do not try to fit all of them into the remaining 15% of this usage window.
+| 4B | Final deployment, reviewer handoff and v0.1.0 release |
