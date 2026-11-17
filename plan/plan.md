@@ -113,12 +113,14 @@ The writing interface/autosave remains in 2B; folder relationships/lifecycle rem
 
 ### 2B — Write, autosave and recover
 
+Evidence: [2B implementation, local/CI/hosted acceptance and independent review](../docs/verification/2b/README.md).
+
 **Input:** 2A API and fixtures. **Output:** the first complete writing journey.
 
-- [ ] Build list → create/open → edit flows with the narrow Tiptap toolbar. Distinguish loading, empty workspace and no search results. Search within the current view and discard stale search responses.
-- [ ] Implement the autosave contract above. Show Unsaved, Saving, Saved and Couldn't save with Retry. Folder movement and lifecycle actions in 3A must share the same version handling. On session loss protect the in-memory draft until the person copies or discards it.
-- [ ] Use Vitest for delayed replies, rapid edits, failed saves, background refetch and navigation; use a browser journey for signup → edit → reload → original formatting/content. Test the conflict recovery path when the account already holds 25 notes.
-- [ ] **Exit check:** in two tabs edit the same note. The first accepted edit survives; the second tab explains the conflict and allows copying. Simulate a failed save and recover without retyping. Have a fresh reviewer inspect the ownership and autosave diffs before building on them.
+- [x] Build list → create/open → edit flows with the narrow Tiptap toolbar. Distinguish loading, empty workspace and no search results. Search within the current view and discard stale search responses.
+- [x] Implement the autosave contract above. Show Unsaved, Saving, Saved and Couldn't save with Retry. Folder movement and lifecycle actions in 3A must share the same version handling. On session loss protect the in-memory draft until the person copies or discards it.
+- [x] Use Vitest for delayed replies, rapid edits, failed saves, background refetch and navigation; use a browser journey for signup → edit → reload → original formatting/content. Test the conflict recovery path when the account already holds 25 notes.
+- [x] **Exit check:** in two tabs edit the same note. The first accepted edit survives; the second tab explains the conflict and allows copying. Simulate a failed save and recover without retyping. Have a fresh reviewer inspect the ownership and autosave diffs before building on them.
 
 ### 3A — Organise and recover notes
 

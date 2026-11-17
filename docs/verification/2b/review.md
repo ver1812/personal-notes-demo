@@ -8,3 +8,5 @@ Two P2 findings were corrected:
 2. A captured `blocker.proceed` could run after Stay in editor while a save was in flight. Navigation attempts now have revision tokens and verify the current blocked destination before proceeding. Browser regression: delayed save → Settings → Stay → successful late acknowledgement remains in the editor.
 
 The reviewer re-read both corrections and reported no additional material finding in the draft controller, session/account recovery, API use or scoped development-advisory exception. They accepted the documented advisory boundary given zero production advisories and no production Node/glob execution. The review was static; executed browser evidence belongs in README.md.
+
+Final targeted review of `dbc2f09..f991b02`: no remaining material findings. The reviewer confirmed navigation braces preserve behavior and the installed Playwright/absolute Node+bundled npm invocations preserve checks without PATH lookup or on-demand installation. No production behavior or advisory boundary was relaxed. The primary agent executed all reported tests.

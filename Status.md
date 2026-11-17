@@ -1,70 +1,62 @@
 # Project status and restart instructions
 
-Updated: 17 November 2026. Always verify live Git/CI state before new work.
+Updated: 17 November 2026. Verify live Git/CI state before new work.
 
-## Completed increments
+## Current milestone
 
-**1A, 1B, 1C and 2A are merged. 2B is in progress; do not start 3A.**
+**2B implementation, independent review and local/CI/hosted acceptance are complete. Do not start 3A without the owner's instruction.**
 
-## Active 2B work
+- Repository: private `ver1812/personal-notes-demo`. Read [guidance](guidance.md), then [implementation plan](plan/plan.md).
+- [PR #12](https://github.com/ver1812/personal-notes-demo/pull/12) carries the 2B increment and closes [issue #11](https://github.com/ver1812/personal-notes-demo/issues/11). Its live state is authoritative for merge/issue closure; verify that state and synchronize main before a new increment. Reuse this issue/PR if it is still open, rather than creating duplicates. The feature branch is `codex/11-writing-autosave` until merged/deleted.
+- Reviewed application candidate: `f991b0286dda4f6b593ae23d7cce223c75a65f57`. Both [PR CI](https://github.com/ver1812/personal-notes-demo/actions/runs/44142851588) and [push CI](https://github.com/ver1812/personal-notes-demo/actions/runs/44142843362) passed all five jobs; SonarCloud passed. Later changes record evidence only. Check latest final-head/main CI via the PR and [workflow runs](https://github.com/ver1812/personal-notes-demo/actions).
+- 1A/1B/1C/2A are merged; predecessor [PR #10](https://github.com/ver1812/personal-notes-demo/pull/10) merged as `58087e3674f5dc55dcec066ca71b9d120e681e30`.
 
-- Issue [#11](https://github.com/ver1812/personal-notes-demo/issues/11), branch `codex/11-writing-autosave`. Resume existing work; do not create duplicates.
-- Primary agent implemented the working editor/search/list flows, in-memory autosave controller, navigation/retry/conflict/session recovery and browser tests. No implementation was delegated.
-- Local 55 backend tests, 35 editor tests, TypeScript/build, 18 writing/transport/advisory tests passed. The unchanged 2A API acceptance passed against the separate local stack.
-- Independent read-only review found two P2 issues (unintended saves from editability updates; stale navigation after Stay). Both are corrected and have browser regressions. All six Chromium journeys passed in both initial CI runs, including both reviewer regressions and disposable-account cleanup. Final quality-gate hardening, hosted acceptance, deployment and merge remain pending.
-- One unpatched development-only picomatch advisory is explicitly reviewed in `docs/verification/2b/README.md`; production auditing remains strict and reports zero advisories. No blanket audit suppression.
-- Local iterative stack: Compose project `notes-2b`, loopback port 18002. It is disposable and distinct from the ordinary Compose app on port 8000. Clean it up after final browser verification.
+## What 2B now does
 
-The completed 2A record follows.
+The browser supports notes list → create/open → edit with the restricted Tiptap toolbar and title/body search. It distinguishes loading, empty and no matches. Query responses cannot replace the in-memory draft. Autosave debounces about 800 ms, permits one request in flight, coalesces later edits and advances the exact strong ETag without replacing newer typing.
 
-- Repository: private `ver1812/personal-notes-demo`. Source of truth: [guidance](guidance.md), then [implementation plan](plan/plan.md).
-- [2A PR #10](https://github.com/ver1812/personal-notes-demo/pull/10) merged at 16:28:36 UTC on 17 November 2026 as `58087e3674f5dc55dcec066ca71b9d120e681e30`. [Issue #9](https://github.com/ver1812/personal-notes-demo/issues/9) closed automatically.
-- Final reviewed feature head: `58b108af24df2091dfd80dffcc8e9c6d2f512f3a`. Both push and PR CI passed, including backend/frontend/secret checks, account/runtime checks and the clean-stack notes persistence/concurrency exit check. [PR CI run](https://github.com/ver1812/personal-notes-demo/actions/runs/44125695391). SonarCloud also passed; no check was suppressed.
-- The merged `codex/9-private-notes` branch was deleted locally and remotely. Local main was fast-forwarded to the merge. This documentation-only closure records the observed result. [Main merge CI passed](https://github.com/ver1812/personal-notes-demo/actions/runs/44126198642) on `58087e3`, including all four repository jobs. The separate Sonar main check completed neutral; the final PR quality gate passed. Recheck latest CI if new commits are added.
+Navigation, mobile Back and sign-out flush pending saves. Failures retain the draft with retry/stay/explicit discard. Conflicts stop automatic saving and offer Copy my text or confirmed Reload saved version, even at 25-note quota. Session/account changes preserve dirty text for copy/discard before continuing; it is never replayed into a different account. Drafts are not persisted in browser storage. Browser crashes can still lose unsaved text. Folders, Trash lifecycle and guest demo remain later increments.
 
-## 2A verification and supported behavior
+## Verification and review
 
-2A supplies owned create/list/detail/PATCH, bounded editor JSON validation and derived search/preview text, owner-scoped search, serialized quota admission, session revalidation and strong ETag conditional saves. Folder relationships/trash lifecycle remain 3A. The editor schema is shared with the client, but the browser workspace still shows placeholders; editor UI and autosave remain 2B.
+- 55 backend regressions on Python 3.13/Postgres 17; 35 editor/schema tests on Node 24; 18 Vitest draft/transport/advisory-boundary tests; three existing response-transport tests. TypeScript/build and Ruff checks passed.
+- Both initial and final candidate CI runs passed all repository jobs, including clean Compose account/notes persistence, production runtime/database TLS and six Chromium writing/recovery journeys with disposable-account and temporary-stack cleanup.
+- All six browser journeys also passed locally (13.3 seconds) and on actual hosted HTTPS (37.1 seconds). They include formatted persistence/search, opening without unintended PATCH, delayed-save Stay cancellation, failed-save retry/navigation, two-tab conflict at 25 notes with copy/confirmed reload, narrow layout/Back flush and session-loss copying.
+- Authenticated deletion of the hosted generated account succeeded and cascaded its 25 notes. No production quota reset or administrative fixture was used. Real-origin HTTPS route/assets/security-header checks passed.
+- A separate read-only reviewer found two P2 issues (editability emitted writes; stale navigation after Stay); the primary agent fixed them and their browser regressions passed. Final targeted review found no remaining material issue. This is AI review, not a professional security audit. All implementation was done by the primary agent.
+- [2B evidence and captures](docs/verification/2b/README.md), [independent review](docs/verification/2b/review.md), [2A evidence](docs/verification/2a/README.md).
 
-- 55 backend tests on Python 3.13/Postgres 17; 35 editor tests on Node 24; TypeScript/build/audit and Ruff checks passed. Three transport tests include a real Brotli round trip. Final CI reran the configured suites.
-- The existing independent implementation review fixed oversized JSON integer decoding and numeric URL-host discrepancies and found no remaining material issue. The small completion diff received a separate read-only check with no material finding. These are AI reviews, not professional security audits.
-- **Hosted Brotli acceptance passed in full on 17 November 2026:** two real accounts, formatted-note persistence with strong tags, summaries/body search, cross-account isolation, invalid content rejected without mutation, missing If-Match 428, concurrent saves exactly one 200/one 412 and persisted winner, and authenticated deletion of both generated accounts with cascading notes. No quota bypass or administrative fixture was used.
-- Read-only HTTPS checks passed for health, SPA, assets, API/missing asset/admin 404s, forwarding headers and HTTP-to-HTTPS redirect with certificate validation enabled.
-- See [2A evidence and interfaces](docs/verification/2a/README.md) and [independent implementation review](docs/verification/2a/review.md).
-
-## Hosted configuration and known limitation
+## Hosted state and limitations
 
 - Origin: <https://personal-notes-demo.onrender.com>. Render service `srv-dbt2jegae00c739fu7u0` remains **Free**; Neon remains Free. Do not add payment methods or upgrade resources.
-- Actual accepted live application source: `68253470f1da0464a9b1343f6fcf628458ac52bc`, Render deployment `dep-dbtl6igae00c73e8o69g`, originally Live at 19:03:12 UTC on 16 November and reconfirmed Live on 17 November. Later commits update checker/docs/CI and equivalent APIs in the editor module that is not mounted yet; the compiled SPA asset names remained unchanged. No redeployment was needed for the closure.
-- Render's source branch was restored and verified as **main** before deleting the feature branch. Automatic deployment remains **Off**. Browser fallback used the owner's existing Firefox session; no account access or billing settings changed. Connector discovery found Render but it was not connected in this chat; GitHub connector reads returned 404, so the authenticated GitHub CLI handled repository operations.
-- **Retained transport limitation:** Brotli-capable requests receive strong tags and pass hosted acceptance. Identity/gzip-only clients can receive proxy-weakened ETags and cannot save using those returned weak tags. Do not remove `W/`, relax If-Match semantics or describe universal strong-tag delivery as verified.
-- The separate SonarQubeCloud GitHub app automatically analyses this repository; no checked-in Sonar workflow, branch protection or rulesets were present. The owner suspects this repository was included through overly broad app access from another project. That access was not changed. Its final findings were resolved by frozen/no-build CI installation and direct environment execution, plus two equivalent string API substitutions.
+- Actual accepted live source: `f991b0286dda4f6b593ae23d7cce223c75a65f57`, deployment `dep-dbu9g7dbedkc7396o1jg`, observed Live by 18:10 UTC on 17 November. A manual specific-commit deployment kept Render's source branch **main** and automatic deployment **Off**, both verified. Documentation-only closure changes do not require redeployment.
+- Browser-control access temporarily failed in Firefox/Chrome; reconnecting restored the existing signed-in Firefox dashboard. No owner action, new login, credential or access change was needed. Render connector was unavailable; GitHub CLI handled repository operations because connector reads returned 404.
+- Brotli-capable browsers receive strong ETags and passed hosted acceptance. Identity/gzip-only clients can still receive proxy-weakened tags and cannot save with those weak tags. Do not strip `W/` or relax If-Match.
+- Production npm audit reports zero advisories. One unpatched **development-only** picomatch advisory is explicitly reviewed; the scoped gate rejects other advisories, critical severity or production exposure. The runtime contains no Node/glob execution. See evidence for the exact boundary and follow-up when upstream publishes a patch. Do not call that upstream issue fixed.
+- The separate SonarQubeCloud GitHub app analyses this repository automatically. The owner suspects it was included via broad app access from another project; account-wide access was not changed. Its quality gate passed after direct installed-executable invocation replaced dynamic installation/PATH lookup.
 
-## Try 2A locally
+## Try it locally
 
 ```sh
 docker compose up --build --wait
-python3 scripts/notes_check.py http://localhost:8000
 ```
 
-The checker demonstrates the notes API using two disposable accounts and deletes them afterward. The browser at <http://localhost:8000/workspace/notes> provides accounts/settings and placeholders. For an isolated clean-stack check: `python3 scripts/exit_check.py --notes`; the ordinary Compose database is untouched.
+Open <http://localhost:8000>, create an account and a fictional note, format it, wait for Saved and reload. Open the same note in two tabs to test conflict recovery.
 
-Hosted repetition requires pinned development dependencies and consumes two normal signup slots; no repeat is needed for this completed acceptance:
+For the isolated reproducible browser journey (Docker only):
 
 ```sh
-docker build --target checks -t notes-checks .
-docker run --rm -v "$PWD/scripts:/app/scripts:ro" notes-checks .venv/bin/python scripts/notes_check.py https://personal-notes-demo.onrender.com --brotli
+python3 scripts/writing_check.py
 ```
+
+It creates and removes a unique disposable Compose database, checks real signup/writing/recovery and deletes its account. The ordinary local database is untouched. API-only checks remain `python3 scripts/exit_check.py --notes`. Hosted repetition takes one normal signup slot and is unnecessary for the completed acceptance; pass the HTTPS origin to writing_check.py only when a new deployment needs verification.
 
 ## Resume rules and remaining increments
 
-“Start <ID>” authorizes only that increment and its established issue → branch → implementation → verification → review → evidence → merge/issue closure/branch cleanup workflow. Read this file, guidance and plan first. Verify the predecessor is merged; create a new issue and `codex/` branch from updated main for a new increment, or resume its existing issue/branch/PR. Keep the repository private and hosting Free; do not reset quotas or grant access. Do not start a later increment without the owner's instruction.
-
-The primary agent handled this completion. The owner permitted one separate bounded reviewer; no implementation was delegated. Do not restart the previous agent team or repeat completed reviews on resume.
+“Start <ID>” authorizes only that increment and its established issue → branch → implementation → verification → independent review → evidence → merge/issue closure/branch cleanup workflow. Verify the predecessor PR is merged first. Create a new issue and `codex/` branch from updated main, or resume existing work. Keep the repository private and hosting Free; do not reset quotas, change billing or grant access.
 
 | Increment | Deliverable |
 | --- | --- |
-| 2B | Editor UI, autosave, save failures and two-tab conflict recovery |
 | 3A | Folders, move/unfile, Trash, restore and permanent deletion |
 | 3B | Isolated one-click guest demo and expiry/cleanup journeys |
 | 3C | Desktop/mobile polish, keyboard accessibility and browser rehearsals |

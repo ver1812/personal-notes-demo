@@ -1,6 +1,6 @@
 # 2B — Writing, autosave and recovery
 
-Issue [#11](https://github.com/ver1812/personal-notes-demo/issues/11) tracks 2B only. Folders/trash lifecycle and guest demo remain later increments. Implementation review and executed local/CI evidence are recorded below; hosted acceptance and final closure are in progress.
+Issue [#11](https://github.com/ver1812/personal-notes-demo/issues/11) tracks 2B only. Folders/trash lifecycle and guest demo remain later increments. Implementation review and executed local, CI and hosted evidence are recorded below. PR #12 records workflow closure.
 
 ## Behavior
 
@@ -29,6 +29,21 @@ On 17 November 2026:
 - Screenshots from the passing PR run were visually inspected at 1440×900 and 390×844 (full-page captures). [Desktop](desktop.png) and [mobile](mobile.png) contain only fictional disposable test data.
 - Independent review: [two corrected P2 findings and no remaining material issue](review.md).
 
-SonarCloud separately flagged dynamic installer invocation and PATH lookup on the initial head. The browser image now invokes the installed, locked Playwright CLI directly; the audit runner invokes npm bundled with the current absolute Node executable, without PATH lookup. Final quality-gate results will be recorded before merge.
+SonarCloud separately flagged dynamic installer invocation and PATH lookup on the initial head. The browser image now invokes the installed, locked Playwright CLI directly; the audit runner invokes npm bundled with the current absolute Node executable, without PATH lookup. SonarCloud passed on `f991b02`; both current CI runs repeat all five repository jobs.
 
 Repeat the clean browser acceptance with `python3 scripts/writing_check.py`. Docker is the only host prerequisite. To target an explicitly selected hosted origin, pass its HTTPS origin as the sole argument; that consumes one normal signup slot and deletes the generated account and its notes. No administrative setup or throttle reset occurs.
+
+The six browser journeys were also executed locally against the separate `notes-2b` stack and passed (13.3 seconds), including account cleanup. The runtime source behavior matches the reviewed candidate; the extra final commit adds four transport tests, executable-path hardening and explicit braces in the navigation handler.
+
+
+## Hosted acceptance — 17 November 2026
+
+Reviewed source `f991b0286dda4f6b593ae23d7cce223c75a65f57` reached Live on Render Free in deployment `dep-dbu9g7dbedkc7396o1jg` (observed by 18:10 UTC). The specific-commit deployment kept the source branch **main** and automatic deployment **Off**, both reverified in the dashboard. No billing, credential, quota or provider access settings changed. The temporary browser-control problem was resolved by reconnecting the browser surface; no owner action was needed.
+
+All six Chromium journeys passed against `https://personal-notes-demo.onrender.com` in **37.1 seconds**, with one normal signup and 25 real notes for quota/conflict coverage. Authenticated account deletion succeeded afterward and cascaded its notes. Network-failure/session-loss responses were simulated by the browser test only; real server authentication, persistence, strong revisions and conflict responses were exercised. No throttle reset or admin fixture was used.
+
+Real-origin health, compiled SPA assets, API/missing asset/admin 404s, HTTPS security headers, spoofed forwarding-header handling and HTTP→HTTPS redirect checks passed with certificate validation enabled. The compiled assets were `index-BlhEIDrh.js` and `index-CcdXsei6.css`.
+
+Both candidate CI runs passed all five jobs on `f991b02`: [PR CI](https://github.com/ver1812/personal-notes-demo/actions/runs/44142851588), [push CI](https://github.com/ver1812/personal-notes-demo/actions/runs/44142843362). SonarCloud passed without suppressing a finding or changing its gate. A final documentation-only commit records this acceptance; it does not change deployed runtime code.
+
+The existing proxy limitation remains: Brotli-capable browsers receive strong ETags and pass hosted acceptance; identity/gzip-only clients can receive weakened tags and cannot save with those weak tags. Strict If-Match semantics are unchanged. Browser crashes can lose in-memory unsaved drafts.

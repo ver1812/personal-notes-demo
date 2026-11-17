@@ -113,7 +113,7 @@ Open http://localhost:8000 to create a fictional account or sign in. Usernames a
 
 ## Private notes API (2A)
 
-The API supports owned note creation, retrieval, title/body search and conditional edits. The browser workspace still has labelled placeholders; a working editor/autosave is increment 2B. Run the repeatable API journey on an isolated clean stack with:
+The API supports owned note creation, retrieval, title/body search and conditional edits. The browser workspace uses this API for the working 2B editor and autosave. Run the repeatable API journey on an isolated clean stack with:
 
 ```sh
 python3 scripts/exit_check.py --notes
