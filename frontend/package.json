@@ -10,9 +10,12 @@
     "dev": "vite --host 0.0.0.0",
     "check": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "test:editor": "node --experimental-strip-types --test src/editor/*.test.mjs"
+    "test:editor": "node --experimental-strip-types --test src/editor/*.test.mjs",
+    "test:writing": "vitest run src/notes",
+    "test:browser": "playwright test"
   },
   "dependencies": {
+    "@tanstack/react-query": "5.108.0",
     "@tiptap/core": "3.34.0",
     "@tiptap/extension-bold": "3.34.0",
     "@tiptap/extension-document": "3.34.0",
@@ -29,11 +32,13 @@
     "react-router": "7.18.5"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "jsdom": "31.0.1",
     "typescript": "5.9.3",
-    "vite": "8.3.8"
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
   }
 }

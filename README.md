@@ -2,7 +2,7 @@
 
 For the current milestone state and restart instructions, read [Status.md](Status.md).
 
-A security-focused Python/full-stack portfolio project. Increment 1C adds registered accounts, database sessions and account settings to the Django/Postgres application and React workspace shell. Increment 2A adds the private, validated notes API; the writing interface and autosave come in 2B. Use fictional sample data only. The account flows are hosted on Render Free with Neon Free Postgres; see the milestone evidence below. The account/session implementation has passed independent implementation review; see its recorded findings and fixes.
+A security-focused Python/full-stack portfolio project. Increment 1C adds registered accounts, database sessions and account settings to the Django/Postgres application and React workspace shell. Increment 2A adds the private, validated notes API; 2B adds the writing interface, search, autosave and recovery. Use fictional sample data only. The account flows are hosted on Render Free with Neon Free Postgres; see the milestone evidence below. The account/session implementation has passed independent implementation review; see its recorded findings and fixes.
 
 ## Repository layout
 
@@ -34,7 +34,7 @@ verification documents keep the commands, outcomes and selected screenshots.
 
 [Open Personal Notes](https://personal-notes-demo.onrender.com).
 Create a fictional account, sign out/sign in, and open Settings to change its password
-or confirm deletion. The workspace still has labelled placeholders for notes and editing.
+or confirm deletion. The workspace provides note creation, formatting, search and autosave. Folders, Trash and guest demo remain later increments.
 Free hosting sleeps when idle, so the first visit can be slow. Source remains private;
 the application URL is publicly reachable.
 
@@ -113,10 +113,23 @@ Open http://localhost:8000 to create a fictional account or sign in. Usernames a
 
 ## Private notes API (2A)
 
-The API supports owned note creation, retrieval, title/body search and conditional edits. The browser workspace still has labelled placeholders; a working editor/autosave is increment 2B. Run the repeatable API journey on an isolated clean stack with:
+The API supports owned note creation, retrieval, title/body search and conditional edits. The browser workspace uses this API for the working 2B editor and autosave. Run the repeatable API journey on an isolated clean stack with:
 
 ```sh
 python3 scripts/exit_check.py --notes
 ```
 
 Or start normal Compose and run `python3 scripts/notes_check.py http://localhost:8000`. That script creates two fictional accounts, exercises ownership/content/save-conflict checks and deletes its accounts and notes afterward. It consumes the normal signup allowance; it never resets production throttles. See [2A evidence and API contract](docs/verification/2a/README.md).
+
+
+## Writing and recovery (2B)
+
+Use All notes → New note, enter a title and format text with the toolbar. Changes save after about 800 ms. Save failures retain the draft with Retry. Conflicts offer Copy my text or confirmed Reload saved version. Internal navigation and sign-out flush pending edits; closing a dirty tab prompts where supported. Drafts remain in memory and can be lost in a browser crash.
+
+Repeat the isolated Chromium journey with Docker:
+
+```sh
+python3 scripts/writing_check.py
+```
+
+It creates a fresh disposable Compose database, exercises real signup/writing/reload/two-tab conflicts at quota/failure recovery/narrow layout/session-loss copying, deletes its account, and removes only its temporary stack. Screenshots/logs go under ignored `artifacts/2b/`. See [2B evidence](docs/verification/2b/README.md), including the scoped development dependency advisory review.

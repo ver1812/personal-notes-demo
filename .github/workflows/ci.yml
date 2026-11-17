@@ -74,8 +74,9 @@ jobs:
             npm ci &&
             npm run check &&
             npm run test:editor &&
+            npm run test:writing &&
             npm run build &&
-            npm audit --audit-level=high
+            node ../scripts/audit_frontend.mjs
           } 2>&1 | tee ../artifacts/ci/frontend.log
       - uses: actions/upload-artifact@v4
         if: always()
@@ -119,4 +120,23 @@ jobs:
         with:
           name: compose-exit-check
           path: artifacts/ci/*check.log
+          retention-days: 14
+
+  writing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Chromium writing, conflict and failed-save acceptance
+        run: |
+          mkdir -p artifacts/ci
+          python3 scripts/writing_check.py 2>&1 | tee artifacts/ci/writing-check.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: writing-acceptance
+          path: |
+            artifacts/ci/writing-check.log
+            artifacts/2b/*.png
           retention-days: 14
