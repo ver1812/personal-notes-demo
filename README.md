@@ -1,6 +1,8 @@
 # Personal Notes Demo
 
-A security-focused Python/full-stack portfolio project. Increment 1C adds registered accounts, database sessions and account settings to the Django/Postgres application and React workspace shell. Writing and saving notes come next. Use fictional sample data only. The account flows are hosted on Render Free with Neon Free Postgres; see the milestone evidence below. The account/session implementation has passed independent implementation review; see its recorded findings and fixes.
+For the current milestone state and restart instructions, read [Status.md](Status.md).
+
+A security-focused Python/full-stack portfolio project. Increment 1C adds registered accounts, database sessions and account settings to the Django/Postgres application and React workspace shell. Increment 2A adds the private, validated notes API; the writing interface and autosave come in 2B. Use fictional sample data only. The account flows are hosted on Render Free with Neon Free Postgres; see the milestone evidence below. The account/session implementation has passed independent implementation review; see its recorded findings and fixes.
 
 ## Repository layout
 
@@ -11,9 +13,11 @@ backend/
     accounts/          Custom user and migrations
     config/            Django settings, URLs and WSGI
     core/              Health endpoint and backend tests
+    notes/             Private notes, validation and ownership tests
 frontend/
   src/                 React components and styles
 scripts/               Local verification and screenshot tools
+shared/                Editor document contract fixtures
 docs/verification/     Milestone evidence and screenshots
 docs/deployment/       Deployment and verification runbook
 plan/                  Implementation source of truth
@@ -52,7 +56,7 @@ Startup migrates Postgres before Gunicorn starts. A named `notes-db` volume hold
 # Explicit migration command (also runs on startup)
 docker compose exec app .venv/bin/python backend/manage.py migrate --noinput
 # Backend tests against the running Postgres database
-docker compose exec app .venv/bin/python backend/manage.py test core accounts --verbosity 2
+docker compose exec app .venv/bin/python backend/manage.py test core accounts notes --verbosity 2
 # Lint/format and migration drift, using the dev-dependency image
 docker build --target checks -t notes-checks .
 docker run --rm notes-checks .venv/bin/ruff check .
@@ -65,7 +69,7 @@ npm run check
 npm run build
 ```
 
-Python 3.13 and uv users can run `uv sync --frozen`, then the same `uv run backend/manage.py …` commands, with the database variables from `.env.example` exported and `POSTGRES_HOST` pointing to a reachable Postgres 17. Compose does not expose Postgres to the host by default. The custom user model, including normalized username, guest flag and required expiry, is defined in the initial migration. The account API uses Django sessions and CSRF; no note or guest APIs are exposed yet.
+Python 3.13 and uv users can run `uv sync --frozen`, then the same `uv run backend/manage.py …` commands, with the database variables from `.env.example` exported and `POSTGRES_HOST` pointing to a reachable Postgres 17. Compose does not expose Postgres to the host by default. The custom user model, including normalized username, guest flag and required expiry, is defined in the initial migration. Account and private note APIs use Django sessions and CSRF; guest creation remains a later increment.
 
 For Vite development use Node 24, `npm ci` and `npm run dev` inside `frontend`. In a container on the Compose network `/api` proxies to `http://app:8000`; when running Vite on the host change that proxy target to `http://localhost:8000`. Vite serves source assets; the production image uses WhiteNoise and Gunicorn from one origin.
 
@@ -106,3 +110,13 @@ provider's runtime secret configuration. See [1C account/session evidence](docs/
 ## Account behaviour
 
 Open http://localhost:8000 to create a fictional account or sign in. Usernames are case-insensitive; passwords use 15–128 characters. Settings support password change (signs out every session) and confirmed account deletion. Accounts expire 30 days after registration or last successful sign-in; sessions have a fixed 12-hour maximum. There is no password recovery. Startup and admission clean expired records in bounded batches; the same routine is available with `docker compose exec app .venv/bin/python backend/manage.py cleanup_expired`. Ordinary use does not renew either deadline.
+
+## Private notes API (2A)
+
+The API supports owned note creation, retrieval, title/body search and conditional edits. The browser workspace still has labelled placeholders; a working editor/autosave is increment 2B. Run the repeatable API journey on an isolated clean stack with:
+
+```sh
+python3 scripts/exit_check.py --notes
+```
+
+Or start normal Compose and run `python3 scripts/notes_check.py http://localhost:8000`. That script creates two fictional accounts, exercises ownership/content/save-conflict checks and deletes its accounts and notes afterward. It consumes the normal signup allowance; it never resets production throttles. See [2A evidence and API contract](docs/verification/2a/README.md).

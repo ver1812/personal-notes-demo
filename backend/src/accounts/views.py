@@ -34,7 +34,10 @@ def endpoint(methods, fields=()):
                 if request.method not in {"GET", "HEAD"}:
                     if request.content_type != "application/json":
                         return error("Send a JSON object.", "invalid_request", 400)
-                    data = json.loads(request.body)
+                    try:
+                        data = json.loads(request.body)
+                    except ValueError:
+                        return error("Invalid JSON request.", "invalid_request", 400)
                     if not isinstance(data, dict) or set(data) - set(fields):
                         return error("Unexpected request fields.", "invalid_request", 400)
                 return view(request, data)

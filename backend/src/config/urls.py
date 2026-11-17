@@ -4,6 +4,7 @@ from django.conf import settings
 from django.http import FileResponse, HttpResponseNotFound, JsonResponse
 from django.urls import path, re_path
 from django.views.decorators.csrf import csrf_exempt
+from notes import views as notes
 
 
 # Unmatched routes cannot mutate data; return the same JSON 404 for every method.
@@ -29,6 +30,8 @@ urlpatterns = [
     path("api/auth/logout/", accounts.signout),
     path("api/auth/change-password/", accounts.change_password),
     path("api/auth/account/", accounts.delete_account),
+    path("api/notes/", notes.collection),
+    path("api/notes/<uuid:note_id>/", notes.detail),
     re_path(r"^api(?:/.*)?$", api_not_found),
     re_path(r"^(?:assets|static)(?:/.*)?$", missing_asset),
     path("", spa),

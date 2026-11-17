@@ -302,6 +302,17 @@ class AccountTests(TestCase):
         self.assertEqual(response.json()["code"], "invalid_request")
         self.assertFalse(User.objects.exists())
 
+    def test_oversized_json_integer_is_a_json_error_not_a_server_error(self):
+        client = Client(enforce_csrf_checks=True)
+        token = client.get(AUTH + "csrf/").json()["csrf_token"]
+        body = '{"username":' + "1" * 5000 + "}"
+        response = client.post(
+            AUTH + "signup/", data=body, content_type="application/json", HTTP_X_CSRFTOKEN=token
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["code"], "invalid_request")
+        self.assertFalse(User.objects.exists())
+
     def test_unpaired_surrogates_are_rejected_before_password_hashing(self):
         make_user()
         for invalid in ["\ud800" * 16, "\udfff" * 16]:

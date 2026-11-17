@@ -13,6 +13,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev
 COPY backend/ ./backend/
+COPY shared/ ./shared/
 COPY --from=frontend /frontend/dist ./backend/spa/
 RUN DJANGO_SECRET_KEY=build-only POSTGRES_DB=unused POSTGRES_USER=unused POSTGRES_PASSWORD=unused uv run --no-sync backend/manage.py collectstatic --noinput
 RUN useradd --uid 10001 --create-home notes

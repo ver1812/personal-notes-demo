@@ -101,12 +101,15 @@ The [independent authentication review](../docs/verification/1c/review.md), its 
 
 ### 2A — Store, validate and retrieve private notes
 
+Evidence: [2A local verification, interfaces and independent review](../docs/verification/2a/README.md).
+The writing interface/autosave remains in 2B; folder relationships/lifecycle remain in 3A.
+
 **Input:** 1C sessions and empty workspace. **Output:** a signed-in user can create and retrieve their own validated note.
 
-- [ ] Migrate the Note model with version, owner, content and derived preview/search text. Default new documents to an empty paragraph with display title “Untitled note”. Use the same default document shape on client and server.
-- [ ] Configure only document, paragraph, text, hard break, h2/h3, ordered/bullet lists and list items, bold, italic and HTTP(S) links. Implement one bounded server-side schema validator that also derives plain text; use shared fixtures for editor round trips. Disallow raw HTML, arbitrary attributes/styles and embeds; strip unsupported formatting on paste. Validate absolute link URLs and render external links safely.
-- [ ] Add owner-scoped create, list, detail and conditional edit endpoints, enforcing request/content/quota limits. Cover note creation under concurrent requests and versioned updates against Postgres. Add server-side title/body search; keep list results small.
-- [ ] **Exit check:** account A saves formatted content; B cannot discover, read or change it, including through search. Invalid editor structures and unsupported links are rejected without persistence. In a simultaneous save with the same ETag, exactly one update succeeds.
+- [x] Migrate the Note model with version, owner, content and derived preview/search text. Default new documents to an empty paragraph with display title “Untitled note”. Use the same default document shape on client and server.
+- [x] Configure only document, paragraph, text, hard break, h2/h3, ordered/bullet lists and list items, bold, italic and HTTP(S) links. Implement one bounded server-side schema validator that also derives plain text; use shared fixtures for editor round trips. Disallow raw HTML, arbitrary attributes/styles and embeds; strip unsupported formatting on paste. Validate absolute link URLs and render external links safely.
+- [x] Add owner-scoped create, list, detail and conditional edit endpoints, enforcing request/content/quota limits. Cover note creation under concurrent requests and versioned updates against Postgres. Add server-side title/body search; keep list results small.
+- [x] **Exit check:** account A saves formatted content; B cannot discover, read or change it, including through search. Invalid editor structures and unsupported links are rejected without persistence. In a simultaneous save with the same ETag, exactly one update succeeds.
 
 ### 2B — Write, autosave and recover
 
