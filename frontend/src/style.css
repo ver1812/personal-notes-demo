@@ -552,3 +552,67 @@ button:disabled { opacity: .65; }
 .checkbox-label input { width: auto; margin-top: 4px; }
 .signout-button { background: white; color: #245ac1; border: 1px solid #a9b6c8; border-radius: 6px; padding: 10px 14px; cursor: pointer; }
 @media (max-width: 600px) { .account-card { padding: 24px 20px; } .account-page { padding: 24px 16px; } .account-card h1 { font-size: 25px; } }
+/* 2B writing workspace. Editor state never lives in persistent browser storage. */
+button { cursor: pointer; }
+.writing-workspace { min-width: 0; }
+.note-list, .live-editor { min-width: 0; }
+.new-note:not(:disabled) { color: #245ac1; background: #edf3ff; border-color: #c6d7f3; font-weight: 600; }
+.note-summaries { list-style: none; padding: 0; margin: 16px -10px 20px; max-height: 540px; overflow-y: auto; }
+.note-summaries li + li { margin-top: 5px; }
+.note-summaries button { border: 1px solid transparent; border-radius: 7px; width: 100%; text-align: left; background: white; padding: 13px 10px; display: grid; gap: 8px; color: #344660; }
+.note-summaries button:hover { background: #f7f9fc; }
+.note-summaries button[aria-current] { background: #edf3ff; border-color: #c6d7f3; }
+.note-summaries strong, .note-summaries span { overflow-wrap: anywhere; }
+.note-summaries strong { font-size: 14px; }
+.note-summaries span { font-size: 12px; color: #586b85; line-height: 1.6; max-height: 3.2em; overflow: hidden; }
+.note-summaries time { font-size: 11px; color: #586b85; }
+.live-editor { padding-bottom: 0; }
+.live-editor .editor-top { align-items: center; min-height: 32px; margin-bottom: 20px; letter-spacing: 0; }
+.back-to-list { background: none; border: 0; padding: 7px 0; color: #245ac1; font-size: 12px; }
+.save-status { color: #476451; font-size: 12px; letter-spacing: 0; margin-left: auto; }
+.save-status.error, .save-status.conflict { color: #8b2630; }
+.title-label { font-size: 11px; color: #59677e; display: grid; gap: 7px; }
+.note-title { font-size: 25px; font-weight: 600; line-height: 1.4; color: #23314a; background: white; padding: 9px 0; border: 0; border-bottom: 1px solid #e3e8ef; border-radius: 0; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 5px; padding: 15px 0; border-bottom: 1px solid #e3e8ef; }
+.toolbar button, .link-form button, .save-problem button, .leave-guard button, .copy-draft button, .live-editor .editor-empty button { border: 1px solid #cbd5e3; background: white; color: #344660; padding: 8px 10px; border-radius: 5px; font-size: 12px; }
+.toolbar button[aria-pressed=true] { background: #245ac1; color: white; border-color: #245ac1; }
+.rich-text { flex: 1; min-height: 290px; }
+.ProseMirror { min-height: 290px; max-width: 72ch; padding: 20px 5px 35px; font-size: 16px; line-height: 1.8; color: #23314a; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ProseMirror:focus-visible { outline: 2px solid #2967d8; outline-offset: 3px; border-radius: 4px; }
+.ProseMirror p { margin: 0 0 .75em; }
+.ProseMirror h2 { font-size: 24px; margin: .8em 0 .4em; line-height: 1.4; }
+.ProseMirror h3 { font-size: 20px; margin: .8em 0 .4em; line-height: 1.4; }
+.ProseMirror a { color: #245ac1; text-decoration: underline; }
+.ProseMirror li p { margin-bottom: .2em; }
+.ProseMirror .ProseMirror-selectednode { outline: 2px solid #2967d8; }
+.save-problem, .leave-guard { background: #fff7eb; border: 1px solid #ead0aa; border-radius: 7px; padding: 15px; margin-bottom: 18px; font-size: 13px; line-height: 1.7; color: #65491f; }
+.save-problem button, .leave-guard button { margin: 5px 8px 5px 0; }
+.leave-guard h2 { font-size: 17px; }
+.copy-draft { display: grid; gap: 8px; margin: 8px 0; }
+.copy-draft button { justify-self: start; }
+.copy-draft label { display: grid; gap: 6px; font-size: 12px; }
+.copy-draft textarea { width: 100%; min-height: 130px; max-height: 320px; padding: 10px; border: 1px solid #a9b6c8; border-radius: 5px; font: inherit; color: #23314a; background: white; }
+textarea:focus-visible { outline: 3px solid #2967d8; outline-offset: 3px; }
+.link-form { padding: 12px; background: #f0f5fe; font-size: 12px; }
+.link-form label { display: grid; gap: 8px; margin-bottom: 10px; }
+.link-form button { margin-right: 6px; }
+@media (max-width: 1100px) {
+  .app { display: block; }
+  .topbar { min-height: 68px; }
+  .sidebar { display: none; }
+  .mobile-selector { display: grid; gap: 8px; margin-bottom: 18px; font-size: 12px; }
+  .mobile-selector select { padding: 12px; border: 1px solid #cbd5e3; border-radius: 6px; color: #344660; background: white; }
+  .writing-workspace { display: block; }
+  .writing-workspace .editor { display: none; }
+  .writing-workspace.note-open .note-list { display: none; }
+  .writing-workspace.note-open .live-editor { display: flex; min-height: 560px; }
+  .writing-workspace .note-list { border-right: 0; min-height: 370px; padding-bottom: 20px; }
+  .note-summaries { max-height: none; }
+}
+@media (max-width: 500px) {
+  .live-editor { padding: 18px 14px 0; }
+  .note-title { font-size: 22px; }
+  .toolbar button { min-height: 40px; }
+  .editor-footer { flex-wrap: wrap; gap: 10px; line-height: 1.6; }
+}
+fieldset.toolbar { border: 0; border-bottom: 1px solid #e3e8ef; margin: 0; min-width: 0; }

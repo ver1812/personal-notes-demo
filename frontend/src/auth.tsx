@@ -24,7 +24,7 @@ export function useSession() {
       return api<Session>("session").then((value) => {
         if (active && current === revision.current) { setSession(value); setError(""); }
       }).catch(() => {
-        if (active && current === revision.current) { setSession(null); setError("Unable to check your session. Check your connection and reload."); }
+        if (active && current === revision.current) setError("Unable to check your session. Check your connection and retry.");
       });
     };
     void refresh();
@@ -52,7 +52,7 @@ export function Entry() {
   return <AccountFrame><p className="eyebrow">A SPACE FOR YOUR THOUGHTS</p>
     <h1>Welcome to Personal Notes</h1><p>Create an account or return to your workspace.</p>
     <div className="retention"><strong>Use fictional sample data only.</strong>
-      <p>This portfolio is still being built. Accounts work; writing and saving notes are coming next.</p>
+      <p>Write, format and search private notes. Changes save automatically while you write.</p>
       <p>Your account and its workspace expire 30 days after registration or your last successful sign-in.
         Sessions last at most 12 hours. There is no forgotten-password recovery.</p></div>
     <Link className="primary-link" to="/signup">Create account</Link>
@@ -86,7 +86,7 @@ export function AuthForm({ signup, onSession }: Readonly<{ signup: boolean; onSe
   return <AccountFrame><h1>{signup ? "Create your account" : "Welcome back"}</h1>
     <div className="retention"><strong>Use fictional sample data only.</strong>
       <p>Accounts expire 30 days after registration or your last successful sign-in. Sessions last at most 12 hours.
-        There is no forgotten-password recovery. Note editing is coming next.</p></div>
+        There is no forgotten-password recovery.</p></div>
     <form onSubmit={submit} className="account-form">
       <label>Username<input name="username" required minLength={3} maxLength={30}
         pattern="[A-Za-z0-9_]{3,30}" autoComplete="username" autoCapitalize="none" spellCheck={false}

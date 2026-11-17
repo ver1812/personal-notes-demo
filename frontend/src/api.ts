@@ -37,6 +37,13 @@ export async function refreshCsrf() {
   csrfToken = result.csrf_token;
 }
 
+export async function mutationHeaders() {
+  if (!csrfToken) await refreshCsrf();
+  return { "Content-Type": "application/json", "X-CSRFToken": csrfToken };
+}
+
+export function resetCsrf() { csrfToken = ""; }
+
 export type Session = {
   authenticated: boolean;
   user?: { username: string; account_type: string; expires_at: string };
