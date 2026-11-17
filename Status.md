@@ -1,6 +1,13 @@
 # Project status and restart instructions
 
-Updated: 16 November 2026, around 19:10 UTC. Work stopped at the owner's request to conserve the remaining usage allowance. Read this file before resuming; verify live Git/CI state rather than assuming it is unchanged.
+Updated: 17 November 2026. Completion is in progress; verify live Git/CI state before resuming.
+
+## Current completion update
+
+- Hosted Brotli acceptance passed in full on 17 November, including exact 200/412 race behavior, persisted winner, owner isolation and deletion of both generated accounts.
+- Handoff commit `2e5f0c7` passed repository CI, but SonarQubeCloud failed on four CI dependency-installation findings. Authenticated inspection identified them; a narrow CI hardening fix is being validated. No check was suppressed or access setting changed.
+- Existing issue #9 and draft PR #10 remain in use. Merge, Render main-branch restoration and feature-branch cleanup remain pending final CI.
+- The older handoff below is historical where superseded by this update. Do not rerun hosted signup acceptance unnecessarily; the normal quota remains enforced.
 
 ## Where we are
 

@@ -39,13 +39,13 @@ jobs:
         run: |
           mkdir -p artifacts/ci
           {
-            uv sync --frozen &&
-            uv run ruff check . &&
-            uv run ruff format --check . &&
-            uv run python -m unittest discover -s scripts -p 'test_notes_transport.py' &&
-            uv run backend/manage.py makemigrations --check --dry-run &&
-            uv run backend/manage.py migrate --noinput &&
-            uv run backend/manage.py test core accounts notes --verbosity 2
+            uv sync --frozen --no-build &&
+            .venv/bin/ruff check . &&
+            .venv/bin/ruff format --check . &&
+            .venv/bin/python -m unittest discover -s scripts -p 'test_notes_transport.py' &&
+            .venv/bin/python backend/manage.py makemigrations --check --dry-run &&
+            .venv/bin/python backend/manage.py migrate --noinput &&
+            .venv/bin/python backend/manage.py test core accounts notes --verbosity 2
           } 2>&1 | tee artifacts/ci/backend.log
       - uses: actions/upload-artifact@v4
         if: always()

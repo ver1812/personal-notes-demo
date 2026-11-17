@@ -135,7 +135,7 @@ function checkChildren(type: string, children: JSONContent[]) {
 
 function withoutTrailingNewlines(value: string): string {
   let end = value.length
-  while (end > 0 && value.charCodeAt(end - 1) === 10) end--
+  while (end > 0 && value.codePointAt(end - 1) === 10) end--
   return value.slice(0, end)
 }
 
@@ -167,7 +167,7 @@ class DocumentValidator {
 
   text(node: Record<string, unknown>, result: JSONContent): JSONContent {
     const text = node.text
-    if (typeof text !== 'string' || !text || text.includes(String.fromCharCode(0)) || /[\uD800-\uDFFF]/u.test(text)) fail()
+    if (typeof text !== 'string' || !text || text.includes(String.fromCodePoint(0)) || /[\uD800-\uDFFF]/u.test(text)) fail()
     this.chars += Array.from(text).length
     result.text = text
     this.parts.push(text)
