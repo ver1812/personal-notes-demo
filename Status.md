@@ -10,8 +10,8 @@ Updated: 17 November 2026. Always verify live Git/CI state before new work.
 
 - Issue [#11](https://github.com/ver1812/personal-notes-demo/issues/11), branch `codex/11-writing-autosave`. Resume existing work; do not create duplicates.
 - Primary agent implemented the working editor/search/list flows, in-memory autosave controller, navigation/retry/conflict/session recovery and browser tests. No implementation was delegated.
-- Local 55 backend tests, 35 editor tests, TypeScript/build, 11 draft tests and 3 dependency-review tests passed. The unchanged 2A API acceptance passed against the separate local stack.
-- Independent read-only review found two P2 issues (unintended saves from editability updates; stale navigation after Stay). Both are corrected and have browser regressions. Browser acceptance, final CI, deployment and merge remain pending.
+- Local 55 backend tests, 35 editor tests, TypeScript/build, 18 writing/transport/advisory tests passed. The unchanged 2A API acceptance passed against the separate local stack.
+- Independent read-only review found two P2 issues (unintended saves from editability updates; stale navigation after Stay). Both are corrected and have browser regressions. All six Chromium journeys passed in both initial CI runs, including both reviewer regressions and disposable-account cleanup. Final quality-gate hardening, hosted acceptance, deployment and merge remain pending.
 - One unpatched development-only picomatch advisory is explicitly reviewed in `docs/verification/2b/README.md`; production auditing remains strict and reports zero advisories. No blanket audit suppression.
 - Local iterative stack: Compose project `notes-2b`, loopback port 18002. It is disposable and distinct from the ordinary Compose app on port 8000. Clean it up after final browser verification.
 

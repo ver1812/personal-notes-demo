@@ -1,6 +1,6 @@
 # 2B — Writing, autosave and recovery
 
-Issue [#11](https://github.com/ver1812/personal-notes-demo/issues/11) tracks 2B only. Folders/trash lifecycle and guest demo remain later increments. Execution evidence and review will be recorded here before merge.
+Issue [#11](https://github.com/ver1812/personal-notes-demo/issues/11) tracks 2B only. Folders/trash lifecycle and guest demo remain later increments. Implementation review and executed local/CI evidence are recorded below; hosted acceptance and final closure are in progress.
 
 ## Behavior
 
@@ -15,3 +15,20 @@ The npm audit database began reporting [GHSA-fc5q-39xc-vjpf](https://github.com/
 This is accepted only in development/build/test dependencies: the application serves a compiled SPA from Python, does not run a Node server in production and does not pass note/search/user data to glob matching. Build/test glob inputs come from trusted repository configuration; running an untrusted repository's tooling already runs its code. The runtime image contains no node_modules. Production dependency auditing reports zero advisories.
 
 `node ../scripts/audit_frontend.mjs` runs both production and full audits, requires successful valid audit responses, rejects any production advisory, and allows only this exact advisory within the six known dev-only tool paths. A new/different advisory, production dependency path or critical severity fails. Classifier tests cover the exception boundaries. This does not claim the upstream vulnerability is fixed; remove the exception and update the lockfile when a patched version is published. No downgrade or blanket audit suppression is used.
+
+
+## Executed verification
+
+On 17 November 2026:
+
+- 55 backend regressions passed on target Python 3.13/Postgres 17 in the isolated `notes-2b` Compose project. The separate 2A API journey passed, including ownership/content/precondition/race checks and cleanup of both generated accounts.
+- 35 shared-schema/editor tests passed on Node 24.22.3. TypeScript and production build passed.
+- 18 Vitest tests passed: 11 draft/controller timing, acknowledgement, navigation, refetch, conflict and session tests; four transport/validation tests (strong tags, explicit create JSON, CSRF refresh, unsupported content); three scoped advisory-review tests. Ruff lint/format passed.
+- Both initial CI runs passed all repository jobs at `dbc2f09`: [PR CI](https://github.com/ver1812/personal-notes-demo/actions/runs/44141430248) and [push CI](https://github.com/ver1812/personal-notes-demo/actions/runs/44141362590). Each ran six Chromium browser journeys on a new disposable Compose database, verified account cleanup, and removed its temporary stack/volume.
+- The six journeys proved formatted writing/reload/body search; opening without unintended PATCH; delayed save → navigation → Stay; save failure with retained text and navigation retry; two-tab conflict at 25 notes with copy/cancelled discard/confirmed reload of the winner; narrow-pane Back flush/no horizontal overflow; and session-loss copy before sign-in.
+- Screenshots from the passing PR run were visually inspected at 1440×900 and 390×844 (full-page captures). [Desktop](desktop.png) and [mobile](mobile.png) contain only fictional disposable test data.
+- Independent review: [two corrected P2 findings and no remaining material issue](review.md).
+
+SonarCloud separately flagged dynamic installer invocation and PATH lookup on the initial head. The browser image now invokes the installed, locked Playwright CLI directly; the audit runner invokes npm bundled with the current absolute Node executable, without PATH lookup. Final quality-gate results will be recorded before merge.
+
+Repeat the clean browser acceptance with `python3 scripts/writing_check.py`. Docker is the only host prerequisite. To target an explicitly selected hosted origin, pass its HTTPS origin as the sole argument; that consumes one normal signup slot and deletes the generated account and its notes. No administrative setup or throttle reset occurs.

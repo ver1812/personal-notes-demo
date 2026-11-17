@@ -1,6 +1,7 @@
 // Keep production auditing strict. Review exactly one unpatched build/test-only advisory.
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
 
 export const knownAdvisory = 'https://github.com/advisories/GHSA-fc5q-39xc-vjpf';
 export function reviewAudit(report, lock) {
@@ -22,7 +23,9 @@ export function reviewAudit(report, lock) {
 }
 
 function audit(args) {
-  const result = spawnSync('npm', ['audit', ...args, '--json'], { encoding: 'utf8', timeout: 120000 });
+  // Use this Node installation's bundled npm, never a workspace-controlled PATH entry.
+  const npmCli = resolve(dirname(process.execPath), '../lib/node_modules/npm/bin/npm-cli.js');
+  const result = spawnSync(process.execPath, [npmCli, 'audit', ...args, '--json'], { encoding: 'utf8', timeout: 120000 });
   if (result.error || ![0, 1].includes(result.status)) throw new Error('Dependency audit could not complete.');
   const report = JSON.parse(result.stdout);
   if (report.error || !report.metadata || !report.vulnerabilities) throw new Error('Invalid dependency audit response.');

@@ -28,7 +28,7 @@ RUN uv sync --frozen
 USER notes
 
 FROM frontend AS browser-checks
-RUN npx playwright install --with-deps --only-shell chromium
+RUN node node_modules/playwright/cli.js install --with-deps --only-shell chromium
 CMD ["npm", "run", "test:browser"]
 
 FROM python-base AS runtime
