@@ -124,12 +124,15 @@ Evidence: [2B implementation, local/CI/hosted acceptance and independent review]
 
 ### 3A — Organise and recover notes
 
+Evidence: [3A local, CI and hosted acceptance](../docs/verification/3a/README.md)
+and [independent review](../docs/verification/3a/review.md).
+
 **Input:** 2B. **Output:** active, folder and Trash views with consistent behaviour.
 
-- [ ] Migrate Folder and its optional note relationship. Enforce per-owner case-insensitive name uniqueness and the folder quota. Add create/rename/delete and move/unfile actions; verify the destination owner on the server.
-- [ ] Add soft delete, read-only Trash, restore and confirmed permanent deletion from Trash only. Preserve contents and folder on restore when possible. Keep trashed notes hidden from normal lists and search.
-- [ ] Update the client to use these APIs. Flush pending edits before a move/trash action. Make the full-quota message actionable; deleting a folder never frees a note slot.
-- [ ] **Exit check:** move → trash → delete original folder → restore finds the original text in No folder. Verify that A cannot move a note to B's folder or restore/delete B's record. Check both live and trashed notes after folder deletion and verify stale versions cannot reverse that change.
+- [x] Migrate Folder and its optional note relationship. Enforce per-owner case-insensitive name uniqueness and the folder quota. Add create/rename/delete and move/unfile actions; verify the destination owner on the server.
+- [x] Add soft delete, read-only Trash, restore and confirmed permanent deletion from Trash only. Preserve contents and folder on restore when possible. Keep trashed notes hidden from normal lists and search.
+- [x] Update the client to use these APIs. Flush pending edits before a move/trash action. Make the full-quota message actionable; deleting a folder never frees a note slot.
+- [x] **Exit check:** move → trash → delete original folder → restore finds the original text in No folder. Verify that A cannot move a note to B's folder or restore/delete B's record. Check both live and trashed notes after folder deletion and verify stale versions cannot reverse that change.
 
 ### 3B — One-click isolated guest demo
 

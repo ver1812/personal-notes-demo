@@ -30,8 +30,9 @@ On 24 November 2026, for reviewed application candidate
 - Node 24 passed TypeScript, the production build, 35 editor tests and 21
   Vitest tests. The dependency audit returned zero production or development
   advisories during verification.
-- All eight local Chromium journeys passed in 14.2 seconds. The suite covered the existing writing and recovery flows plus folder
-  creation/rename, pending saves before a move, failed-save recovery before
+- All eight local Chromium journeys passed in 14.2 seconds. The suite covered
+  the existing writing and recovery flows plus folder creation/rename, pending
+  saves before a move, failed-save recovery before
   trashing, two-tab reopening, read-only Trash, delayed reads during restore,
   body search after reload, quota navigation and confirmed permanent deletion.
   Runs use fictional data and verify disposable-account cleanup.
@@ -52,5 +53,20 @@ Both [PR CI](https://github.com/ver1812/personal-notes-demo/actions/runs/4542747
 and [push CI](https://github.com/ver1812/personal-notes-demo/actions/runs/45427455600)
 passed all five jobs on the reviewed application candidate. SonarCloud passed.
 
-Hosted acceptance is pending a specific-commit deployment on the existing Render
-Free service. The pre-deploy HTTPS check passed and still served the 2B assets.
+## Hosted acceptance — 24 November 2026
+
+The owner manually deployed the reviewed application candidate to the existing
+Render Free service. [Deployment dep-dc2r33etlv9c738u6a90](https://dashboard.render.com/web/srv-dbt2jegae00c739fu7u0/deploys/dep-dc2r33etlv9c738u6a90)
+shows the exact source SHA, successful startup migrations and the service live
+at 15:48:16 GMT.
+
+- `python3 scripts/hosted_check.py https://personal-notes-demo.onrender.com`
+  passed real-origin health, SPA reload, assets, redirect, missing-route and
+  security-header checks with certificate validation enabled. The served assets
+  were `index-CAjg2TmX.js` and `index-Tg6giUZr.css`.
+- `python3 scripts/writing_check.py https://personal-notes-demo.onrender.com`
+  passed all eight Chromium journeys in 50.4 seconds, including the restoration
+  and quota exit checks. The suite verified authenticated deletion of the one
+  disposable account used for the run. It used ordinary application routes.
+- The existing proxy limitation still applies to clients that receive weak
+  ETags. Hosted acceptance exercised strong ETags in Chromium.
