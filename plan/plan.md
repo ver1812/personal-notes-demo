@@ -136,12 +136,15 @@ and [independent review](../docs/verification/3a/review.md).
 
 ### 3B — One-click isolated guest demo
 
+Evidence: [3B local, CI and hosted acceptance](../docs/verification/3b/README.md)
+and [independent review](../docs/verification/3b/review.md).
+
 **Input:** 3A features and 1C admission/cleanup. **Output:** guests use the same application APIs as registered users.
 
-- [ ] Add guest admission to the existing cleanup, pool and session code. Atomically allocate a guest, seed three fictional notes in two folders and issue a session. Failures leave no partial workspace. Guests cannot set a password or use registered-account settings.
-- [ ] Bind “Try demo”, temporary-workspace banner, expiry time and “End demo”. Prevent double submission. Ending a guest deletes only that guest's data; leaving the browser triggers no deletion promise.
-- [ ] Exercise expiry without waiting in real time. Check cleanup twice, a delayed cleanup, an expired account at capacity, and a full registered pool with guest slots remaining. Concurrent creations cannot exceed either pool; when a pool is full, show a useful capacity message.
-- [ ] **Exit check:** two fresh browser contexts receive distinct workspaces. Editing or ending one leaves the other intact. Reload preserves the active guest's work. Signing in cannot resurrect an expired account.
+- [x] Add guest admission to the existing cleanup, pool and session code. Atomically allocate a guest, seed three fictional notes in two folders and issue a session. Failures leave no partial workspace. Guests cannot set a password or use registered-account settings.
+- [x] Bind “Try demo”, temporary-workspace banner, expiry time and “End demo”. Prevent double submission. Ending a guest deletes only that guest's data; leaving the browser triggers no deletion promise.
+- [x] Exercise expiry without waiting in real time. Check cleanup twice, a delayed cleanup, an expired account at capacity, and a full registered pool with guest slots remaining. Concurrent creations cannot exceed either pool; when a pool is full, show a useful capacity message.
+- [x] **Exit check:** two fresh browser contexts receive distinct workspaces. Editing or ending one leaves the other intact. Reload preserves the active guest's work. Signing in cannot resurrect an expired account.
 
 ### 3C — Finish the interface and rehearse the demo
 

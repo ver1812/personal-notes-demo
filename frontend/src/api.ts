@@ -28,7 +28,7 @@ export async function api<T>(path: string, method = "GET", data?: unknown): Prom
     throw new ApiError(message,
       response.status, result.code ?? "request_failed");
   }
-  if (["signup", "login", "logout", "change-password", "account"].includes(path) && method !== "GET") csrfToken = "";
+  if (["signup", "login", "logout", "change-password", "account", "demo", "demo/end"].includes(path) && method !== "GET") csrfToken = "";
   return result as T;
 }
 

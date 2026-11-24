@@ -28,6 +28,8 @@ urlpatterns = [
     path("api/auth/signup/", accounts.signup),
     path("api/auth/login/", accounts.signin),
     path("api/auth/logout/", accounts.signout),
+    path("api/auth/demo/", accounts.start_demo),
+    path("api/auth/demo/end/", accounts.end_demo),
     path("api/auth/change-password/", accounts.change_password),
     path("api/auth/account/", accounts.delete_account),
     path("api/notes/", notes.collection),
