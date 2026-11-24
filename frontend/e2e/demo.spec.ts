@@ -81,7 +81,29 @@ test('guest workspaces are isolated across reload, tab close and explicit end', 
     a.once('dialog', dialog => dialog.dismiss())
     await a.getByRole('button', { name: 'End demo' }).click()
     await expect(a.getByRole('button', { name: 'End demo' })).toBeVisible()
-    await endDemo(a, first)
+    const notePath = '**/api/notes/' + id + '/'
+    await a.route(notePath, route => route.request().method() === 'PATCH' ? route.abort('failed') : route.continue())
+    await a.getByRole('textbox', { name: 'Note body' }).fill('Keep this text until the demo can end')
+    a.once('dialog', dialog => dialog.accept())
+    await a.getByRole('button', { name: 'End demo' }).click()
+    const leavePrompt = a.getByRole('alert', { name: 'Unsaved changes' })
+    await expect(leavePrompt).toBeVisible()
+    await a.unroute(notePath)
+    await a.getByRole('button', { name: 'Retry save', exact: true }).click()
+    await expect(a.getByTestId('save-status')).toHaveText('Saved')
+    let releaseEnd!: () => void
+    const heldEnd = new Promise<void>(resolve => { releaseEnd = resolve })
+    await a.route('**/api/auth/demo/end/', async route => {
+      await heldEnd
+      await route.continue()
+    })
+    const ending = endDemo(a, first)
+    try {
+      await expect(leavePrompt).toBeHidden()
+    } finally {
+      releaseEnd()
+    }
+    await ending
     await b.reload()
     await b.getByRole('button', { name: /Coastal walk/ }).click()
     await expect(b.getByRole('textbox', { name: 'Note body' })).toHaveText(/Pack a picnic/)

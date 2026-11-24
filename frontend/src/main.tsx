@@ -67,11 +67,14 @@ function App() {
   }, [controller])
   function signedOut(destination = '/signin') {
     controller.clear(); controller.owner = null; cache.clear(); resetCsrf()
+    setLeaveAction(null)
     setSession({ authenticated: false }); setSignoutError(''); navigate(destination, { replace: true })
   }
   async function signout() {
     if (leaving || (guest && !window.confirm('End this demo and permanently delete its notes and folders?'))) return
     const username = session?.user?.username
+    setLeaveAction(null)
+    setSignoutError('')
     setLeaving(true)
     const action = async () => {
       if (controller.owner !== username) return
