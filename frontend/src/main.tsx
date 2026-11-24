@@ -24,6 +24,7 @@ function App() {
   const [signoutError, setSignoutError] = useState('')
   const [leaveAction, setLeaveAction] = useState<(() => Promise<void>) | null>(null)
   const [leaving, setLeaving] = useState(false)
+  const signedOutRoute = useRef('/signin')
   const flushingRoute = useRef<string | null>(null)
   const navigationRevision = useRef(0)
   const accountChanged = !!controller.owner && !!session && (!session.authenticated || session.user?.username !== controller.owner)
@@ -45,10 +46,11 @@ function App() {
     } else if (session?.authenticated && !controller.owner) controller.owner = session.user!.username
   }, [accountChanged, controller, cache, session])
   useEffect(() => {
+    if (session?.authenticated) signedOutRoute.current = guest ? '/' : '/signin'
     if (recovering) return
     if (session?.authenticated && !location.pathname.startsWith('/workspace')) navigate('/workspace/notes', { replace: true })
     if (guest && location.pathname === '/workspace/settings') navigate('/workspace/notes', { replace: true })
-    if (session && !session.authenticated && location.pathname.startsWith('/workspace')) navigate('/signin', { replace: true })
+    if (session && !session.authenticated && location.pathname.startsWith('/workspace')) navigate(signedOutRoute.current, { replace: true })
   }, [session, recovering, guest, location.pathname, navigate])
   useEffect(() => {
     if (blocker.state !== 'blocked' || flushingRoute.current === blocker.location.key) return
@@ -65,10 +67,10 @@ function App() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [controller])
-  function signedOut(destination = '/signin') {
+  function signedOut() {
     controller.clear(); controller.owner = null; cache.clear(); resetCsrf()
     setLeaveAction(null)
-    setSession({ authenticated: false }); setSignoutError(''); navigate(destination, { replace: true })
+    setSession({ authenticated: false }); setSignoutError('')
   }
   async function signout() {
     if (leaving || (guest && !window.confirm('End this demo and permanently delete its notes and folders?'))) return
@@ -82,7 +84,7 @@ function App() {
         await api(guest ? 'demo/end' : 'logout', 'POST', guest ? { username } : {})
         if (controller.owner !== username) return
         announceAccountChange()
-        signedOut(guest ? '/' : '/signin')
+        signedOut()
       } catch (error_) {
         if (controller.owner !== username) return
         setSignoutError(error_ instanceof Error ? error_.message : 'Unable to end the session. Try again.')
@@ -114,7 +116,7 @@ function App() {
       controller.clear(); controller.owner = null; cache.clear(); resetCsrf()
       if (ended) setSession({ authenticated: false })
       if (blocker.state === 'blocked') blocker.reset()
-      navigate(ended || !session?.authenticated ? (guest ? '/' : '/signin') : '/workspace/notes', { replace: true })
+      navigate(ended || !session?.authenticated ? signedOutRoute.current : '/workspace/notes', { replace: true })
     }}>Discard draft and continue</button></AccountFrame>
   if (accountChanged) return <AccountFrame><output>Updating your workspace…</output></AccountFrame>
   if (error && !session) return <AccountFrame><p role="alert">{error}</p><button onClick={() => window.location.reload()}>Retry</button></AccountFrame>
