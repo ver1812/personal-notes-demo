@@ -618,7 +618,17 @@ textarea:focus-visible { outline: 3px solid #2967d8; outline-offset: 3px; }
 fieldset.toolbar { border: 0; border-bottom: 1px solid #e3e8ef; margin: 0; min-width: 0; }
 
 .workspace-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin-block: .65rem; }
-.workspace-actions label { display: grid; gap: .25rem; min-width: 0; }
-.workspace-actions select, .workspace-actions input { max-width: 100%; min-width: 0; }
+.workspace-actions label { display: grid; gap: .25rem; min-width: 0; max-width: 100%; font-size: .8125rem; }
+.workspace-actions select, .workspace-actions input, .workspace-actions button:not(.danger-button) {
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid #cbd5e3;
+  border-radius: 6px;
+  padding: .55rem .75rem;
+  background: white;
+  color: #344660;
+}
+.workspace-actions button:not(.danger-button):hover { background: #edf3ff; }
 .workspace-actions form, .workspace-actions .form-error { flex-basis: 100%; }
 .workspace-actions form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
+.form-error a { text-decoration: underline; }
