@@ -1,4 +1,4 @@
-"""Run 2B Chromium acceptance on a fresh disposable stack, or an explicit HTTPS origin."""
+"""Run Chromium writing and organisation checks on a disposable stack or HTTPS origin."""
 
 import argparse
 import os
@@ -68,7 +68,7 @@ def main():
             image,
         )
         print(
-            "PASS 2B writing, recovery and browser acceptance; disposable-account cleanup verified",
+            "PASS writing, recovery and organisation checks; disposable account cleanup verified",
             flush=True,
         )
     finally:

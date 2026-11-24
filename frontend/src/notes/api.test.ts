@@ -3,7 +3,7 @@ import { resetCsrf } from '../api'
 import { EMPTY_DOCUMENT } from '../editor/schema'
 import { createNote, getNote, saveNote } from './api'
 
-const note = { id: 'a', title: 'Example', content: EMPTY_DOCUMENT, version: 1, updated_at: '', trashed_at: null }
+const note = { id: 'a', title: 'Example', content: EMPTY_DOCUMENT, version: 1, updated_at: '', trashed_at: null, folder: null }
 const response = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } })
 afterEach(() => { vi.unstubAllGlobals(); resetCsrf() })
 

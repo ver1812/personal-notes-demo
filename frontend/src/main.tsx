@@ -104,7 +104,8 @@ function App() {
   if (error && !session) return <AccountFrame><p role="alert">{error}</p><button onClick={() => window.location.reload()}>Retry</button></AccountFrame>
   if (!session) return <AccountFrame><output>Checking your session…</output></AccountFrame>
   if (!session.authenticated) return location.pathname === '/' ? <Entry /> : <AuthForm key={location.pathname} signup={location.pathname === '/signup'} onSession={setSession} />
-  const view = views.find(([key]) => location.pathname === `/workspace/${key}`)?.[1] ?? 'All notes'
+  const section = views.find(([key]) => location.pathname === `/workspace/${key}`)?.[0] ?? 'notes'
+  const view = views.find(([key]) => key === section)![1]
   return <div className="app">
     <header className="topbar"><Link className="brand" to="/workspace/notes"><span className="mark">n.</span>Personal Notes</Link><button className="signout-button" onClick={() => void signout()}>Sign out</button></header>
     <aside className="sidebar"><p className="eyebrow">YOUR WORKSPACE</p><nav aria-label="Workspace">{views.map(([key, label]) => <NavLink key={key} to={`/workspace/${key}`}><span>{label}</span></NavLink>)}</nav>
@@ -112,11 +113,11 @@ function App() {
     <main key={session.user?.username}><div className="heading"><div><p className="eyebrow">PERSONAL NOTES / WORKSPACE</p><h1>{view}</h1></div><span className="preview-badge">Private workspace</span></div>
       <div className="notice"><span className="notice-icon" aria-hidden="true">i</span><p><strong>Welcome, {session.user?.username}.</strong> Your notes save automatically. Use fictional sample data only.</p></div>
       {error && <p role="alert" className="form-error">{error}</p>}{signoutError && <p role="alert" className="form-error">{signoutError}</p>}
-      <label className="mobile-selector">Workspace view<select value={location.pathname} onChange={event => navigate(event.target.value)}>{views.map(([key, label]) => <option key={key} value={`/workspace/${key}`}>{label}</option>)}</select></label>
+      <label className="mobile-selector">Workspace view<select value={`/workspace/${section}`} onChange={event => navigate(event.target.value)}>{views.map(([key, label]) => <option key={key} value={`/workspace/${key}`}>{label}</option>)}</select></label>
       {(blocker.state === 'blocked' || leaveAction) && <section className="leave-guard" role="alert" aria-label="Unsaved changes"><h2>Your draft has not been saved</h2><p>Stay here to keep editing, retry saving, or explicitly discard before leaving.</p>
         <button disabled={leaving} onClick={() => void leave(false)}>Retry save and leave</button><button disabled={leaving} onClick={() => { navigationRevision.current++; flushingRoute.current = null; if (blocker.state === 'blocked') { blocker.reset() } setLeaveAction(null) }}>Stay in editor</button><button disabled={leaving} onClick={() => void leave(true)}>Discard and leave</button></section>}
-      {view === 'Settings' ? <Settings session={session} onSignedOut={signedOut} /> : view === 'All notes' ? <NotesWorkspace owner={session.user!.username} controller={controller} sessionLost={sessionLost} locked={leaving} /> :
-        <section className="settings-card"><h2>{view} is coming next</h2><p>For now, create, edit and search your notes in All notes.</p><Link to="/workspace/notes">Go to all notes</Link></section>}
+      {section === 'settings' ? <Settings session={session} onSignedOut={signedOut} /> :
+        <NotesWorkspace owner={session.user!.username} controller={controller} sessionLost={sessionLost} locked={leaving} />}
       <footer className="page-footer">A little space for your thoughts.<span>Sample data only · Portfolio project</span></footer>
     </main></div>
 }
