@@ -29,8 +29,8 @@ export class DraftController {
     this.publish({ note, etag, draft: { title: note.title, content: note.content } })
   }
   /** Refetches must never replace the active draft, including a dirty draft. */
-  receive(value: Envelope) {
-    if (!this.dirty && this.state.note?.id !== value.note.id) this.open(value)
+  receive(value: Envelope, reopening = false) {
+    if (!this.dirty && (reopening || this.state.note?.id !== value.note.id)) this.open(value)
   }
   edit(draft: Draft) {
     if (!this.state.note || this.state.note.trashed_at || this.state.status === 'expired' || this.actionGeneration === this.generation) return

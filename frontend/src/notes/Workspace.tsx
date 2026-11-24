@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../api'
 import { changeNote, createNote, deleteFolder, getNote, listFolders, listNotes, saveFolder } from './api'
-import type { DraftController } from './draft'
+import type { DraftController, Envelope } from './draft'
 import { NoteEditor } from './Editor'
 
 function workspaceUrl(path: string, folder?: string, note?: string) {
@@ -31,6 +31,7 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
   const [message, setMessage] = useState('')
   const [atQuota, setAtQuota] = useState(false)
   const [editorRevision, setEditorRevision] = useState(0)
+  const [openedTarget, setOpenedTarget] = useState<string | null>(null)
   const [folderForm, setFolderForm] = useState<'create' | 'rename' | null>(null)
   const [name, setName] = useState('')
   useEffect(() => { const timer = setTimeout(() => setQuery(search), 250); return () => clearTimeout(timer) }, [search])
@@ -41,15 +42,25 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
   })
   const folders = useQuery({ queryKey: ['folders', owner], queryFn: ({ signal }) => listFolders(signal) })
   const detail = useQuery({ queryKey: ['note', owner, id], queryFn: ({ signal }) => getNote(id!, signal), enabled: !!id })
+  const target = id ? (inTrash ? 'trash:' : 'active:') + id : null
   const selectedFolder = folders.data?.find(item => item.id === folder)
   const currentNote = controller.getSnapshot().note
-  const opened = id && currentNote?.id === id
+  const opened = id && openedTarget === target && currentNote?.id === id
   const active = opened && inTrash === Boolean(currentNote.trashed_at)
   const busy = locked || pending
 
   useEffect(() => {
-    if (detail.data && detail.data.note.id === id) controller.receive(detail.data)
-  }, [controller, detail.data, id])
+    if (!target) {
+      setOpenedTarget(null)
+      return
+    }
+    if (target !== openedTarget && !controller.dirty && !detail.isFetching && detail.isSuccess && detail.data.note.id === id) {
+      // Reopening the same note can cross a Trash transition made in another tab.
+      // Once open, background reads only update the query cache.
+      controller.receive(detail.data, true)
+      setOpenedTarget(target)
+    }
+  }, [controller, detail.data, detail.isFetching, detail.isSuccess, id, openedTarget, target])
   useEffect(() => {
     if ([listing.error, detail.error, folders.error].some(error => error instanceof ApiError && error.status === 401)) sessionLost()
   }, [listing.error, detail.error, folders.error, sessionLost])
@@ -57,6 +68,8 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
   const currentRoute = () => controller.owner === owner && route.current === location.key
   const back = () => navigate(workspaceUrl(path, folder))
   const refreshLists = () => void cache.invalidateQueries({ queryKey: ['notes', owner] })
+  const cacheNote = (result: Envelope) => cache.setQueryData<Envelope>(['note', owner, result.note.id], previous =>
+    previous && previous.note.version > result.note.version ? previous : result)
 
   async function run(action: () => Promise<void>) {
     if (busy) return
@@ -88,7 +101,7 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
     if (!await flushOpenNote()) return
     const result = await createNote(selectedFolder?.id)
     if (controller.owner !== owner) return
-    cache.setQueryData(['note', owner, result.note.id], result)
+    cacheNote(result)
     refreshLists()
     if (currentRoute()) navigate(workspaceUrl(path, folder, result.note.id))
   }
@@ -99,7 +112,7 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
     if (!currentRoute() || controller.getSnapshot().note?.id !== id) return
     controller.open(result)
     setEditorRevision(value => value + 1)
-    cache.setQueryData(['note', owner, id], result)
+    cacheNote(result)
   }
 
   async function updateNote(action: Parameters<typeof changeNote>[2]) {
@@ -107,7 +120,7 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
     if (action === 'delete' && !window.confirm('Permanently delete this note? It cannot be restored.')) return
     const result = await controller.change(id, etag => changeNote(id, etag, action))
     if (result === undefined || controller.owner !== owner) return
-    if (result) cache.setQueryData(['note', owner, id], result)
+    if (result) cacheNote(result)
     else cache.removeQueries({ queryKey: ['note', owner, id] })
     refreshLists()
     if (!currentRoute()) return
