@@ -1,13 +1,19 @@
 # Project status and restart instructions
 
-Updated: 17 November 2026. Verify live Git/CI state before new work.
+Updated: 24 November 2026. Verify live Git/CI state before new work.
 
 ## Current milestone
 
-**2B implementation, independent review and local/CI/hosted acceptance are complete. Do not start 3A without the owner's instruction.**
+**3A implementation, independent review and local/CI acceptance are complete. Hosted acceptance and PR closure are pending.**
+
+- [Issue #13](https://github.com/ver1812/personal-notes-demo/issues/13) and [PR #14](https://github.com/ver1812/personal-notes-demo/pull/14) track 3A on `codex/13-organise-notes`. Reuse them when resuming.
+- The reviewed application candidate is `3ed5abe7f842fff40fb84ff22ee6448333a3cb0d`. Both [PR CI](https://github.com/ver1812/personal-notes-demo/actions/runs/45427472470) and [push CI](https://github.com/ver1812/personal-notes-demo/actions/runs/45427455600) passed. [3A evidence](docs/verification/3a/README.md) records the local checks and review findings.
+- Deploy the specific candidate commit to the existing Render Free service. The public site returned the 2B assets in the pre-deploy check. Firefox automation did not reach the dashboard, so the owner was asked to trigger the manual deployment. Verify the live build and run hosted HTTPS acceptance before merging #14 and starting any later increment.
+
+## Last accepted milestone — 2B
 
 - Repository: private `ver1812/personal-notes-demo`. Read [guidance](guidance.md), then [implementation plan](plan/plan.md).
-- [PR #12](https://github.com/ver1812/personal-notes-demo/pull/12) carries the 2B increment and closes [issue #11](https://github.com/ver1812/personal-notes-demo/issues/11). Its live state is authoritative for merge/issue closure; verify that state and synchronize main before a new increment. Reuse this issue/PR if it is still open, rather than creating duplicates. The feature branch is `codex/11-writing-autosave` until merged/deleted.
+- [PR #12](https://github.com/ver1812/personal-notes-demo/pull/12) merged at `8c2a5bd` and closed [issue #11](https://github.com/ver1812/personal-notes-demo/issues/11). [Main CI](https://github.com/ver1812/personal-notes-demo/actions/runs/44145952829) passed.
 - Reviewed application candidate: `f991b0286dda4f6b593ae23d7cce223c75a65f57`. Both [PR CI](https://github.com/ver1812/personal-notes-demo/actions/runs/44142851588) and [push CI](https://github.com/ver1812/personal-notes-demo/actions/runs/44142843362) passed all five jobs; SonarCloud passed. Later changes record evidence only. Check latest final-head/main CI via the PR and [workflow runs](https://github.com/ver1812/personal-notes-demo/actions).
 - 1A/1B/1C/2A are merged; predecessor [PR #10](https://github.com/ver1812/personal-notes-demo/pull/10) merged as `58087e3674f5dc55dcec066ca71b9d120e681e30`.
 
