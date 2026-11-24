@@ -92,7 +92,9 @@ function App() {
     }
     try {
       if (await controller.flush()) await action()
-      else setLeaveAction(() => action)
+      else if (controller.owner === username && controller.getSnapshot().status !== 'expired') {
+        setLeaveAction(() => action)
+      }
     } finally { setLeaving(false) }
   }
   async function leave(discard: boolean) {
@@ -114,6 +116,7 @@ function App() {
       if (!window.confirm('Discard this in-memory draft and continue?')) return
       const ended = draftState.status === 'expired' && session?.user?.username === controller.owner
       controller.clear(); controller.owner = null; cache.clear(); resetCsrf()
+      setLeaveAction(null); setSignoutError('')
       if (ended) setSession({ authenticated: false })
       if (blocker.state === 'blocked') blocker.reset()
       navigate(ended || !session?.authenticated ? signedOutRoute.current : '/workspace/notes', { replace: true })
