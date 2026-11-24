@@ -165,7 +165,9 @@ test('folder move and Trash flush edits, and restoring after folder deletion pre
   await other.getByRole('link', { name: 'All notes', exact: true }).click()
   await body.fill('Original northern lantern')
   await body.press('ControlOrMeta+a')
-  await page.getByRole('button', { name: 'Bold', exact: true }).click()
+  const bold = page.getByRole('button', { name: 'Bold', exact: true })
+  if (await bold.getAttribute('aria-pressed') !== 'true') await bold.click()
+  await expect(body.locator('strong')).toHaveText('Original northern lantern')
 
   await page.route('**/api/notes/*/', route => route.request().method() === 'PATCH' ? route.abort('failed') : route.continue())
   await page.getByRole('button', { name: 'Move to Trash' }).click()
@@ -190,7 +192,29 @@ test('folder move and Trash flush edits, and restoring after folder deletion pre
   await expect(page.getByLabel('Note title')).toHaveAttribute('readonly', '')
   await expect(page.getByRole('button', { name: 'Bold', exact: true })).toHaveCount(0)
   await page.screenshot({ path: '../artifacts/3a/desktop.png', fullPage: true })
-  await page.getByRole('button', { name: 'Restore note' }).click()
+  const detailPath = '/api/notes/' + new URL(noteUrl).searchParams.get('note') + '/'
+  let releaseRead!: () => void
+  let readCaptured!: () => void
+  const holdRead = new Promise<void>(resolve => { releaseRead = resolve })
+  const captured = new Promise<void>(resolve => { readCaptured = resolve })
+  let intercept = true
+  await page.route('**' + detailPath, async route => {
+    if (!intercept || route.request().method() !== 'GET') return route.continue()
+    intercept = false
+    const response = await route.fetch()
+    readCaptured()
+    await holdRead
+    await route.fulfill({ response }).catch(() => { /* Restore can cancel this superseded read. */ })
+  })
+  try {
+    await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
+    await captured
+    await page.getByRole('button', { name: 'Restore note' }).click()
+    await expect(page).toHaveURL(/workspace\/folders\?folder=none/)
+  } finally {
+    releaseRead()
+    await page.unroute('**' + detailPath)
+  }
   await expect(page.getByRole('combobox', { name: 'Move to folder', exact: true }).locator('option:checked')).toHaveText('No folder')
   await page.reload()
   await page.getByLabel('Search notes', { exact: true }).fill('northern lantern')

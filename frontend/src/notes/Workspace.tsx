@@ -120,8 +120,12 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
     if (action === 'delete' && !window.confirm('Permanently delete this note? It cannot be restored.')) return
     const result = await controller.change(id, etag => changeNote(id, etag, action))
     if (result === undefined || controller.owner !== owner) return
+    const detailKey = ['note', owner, id]
+    // A detail read begun before this action may still carry the previous lifecycle state.
+    await cache.cancelQueries({ queryKey: detailKey, exact: true })
+    if (controller.owner !== owner) return
     if (result) cacheNote(result)
-    else cache.removeQueries({ queryKey: ['note', owner, id] })
+    else cache.removeQueries({ queryKey: detailKey, exact: true })
     refreshLists()
     if (!currentRoute()) return
     if (action === 'trash' || action === 'delete') back()
