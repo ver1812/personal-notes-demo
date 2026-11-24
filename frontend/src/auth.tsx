@@ -48,15 +48,43 @@ export function AccountFrame({ children }: Readonly<{ children: ReactNode }>) {
     <p className="account-footnote">Sample data only · Portfolio project</p></div>;
 }
 
-export function Entry() {
+export function Entry({ onSession }: Readonly<{ onSession: (session: Session) => void }>) {
+  const navigate = useNavigate();
+  const submitting = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function startDemo() {
+    if (submitting.current) return;
+    submitting.current = true;
+    setBusy(true);
+    setError("");
+    try {
+      const session = await api<Session>("demo", "POST", {});
+      onSession(session);
+      announceAccountChange();
+      navigate("/workspace/notes", { replace: true });
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "Unable to start the demo. Try again.");
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
   return <AccountFrame><p className="eyebrow">A SPACE FOR YOUR THOUGHTS</p>
-    <h1>Welcome to Personal Notes</h1><p>Create an account or return to your workspace.</p>
+    <h1>Welcome to Personal Notes</h1><p>Try the demo, create an account or return to your workspace.</p>
     <div className="retention"><strong>Use fictional sample data only.</strong>
       <p>Write, format and search private notes. Changes save automatically while you write.</p>
+      <p>The demo opens a private sample workspace that expires in 24 hours. End demo
+        deletes it immediately. You can close the tab and return before it expires.</p>
       <p>Your account and its workspace expire 30 days after registration or your last successful sign-in.
         Sessions last at most 12 hours. There is no forgotten-password recovery.</p></div>
-    <Link className="primary-link" to="/signup">Create account</Link>
-    <Link className="secondary-link" to="/signin">Sign in</Link>
+    {error && <p role="alert" className="form-error">{error}</p>}
+    <button type="button" className="primary-button demo-entry" disabled={busy}
+      onClick={() => void startDemo()}>{busy ? "Starting demo…" : "Try demo"}</button>
+    <Link className="secondary-link" to="/signup" aria-disabled={busy} onClick={event => { if (busy) event.preventDefault(); }}>Create account</Link>
+    <Link className="secondary-link" to="/signin" aria-disabled={busy} onClick={event => { if (busy) event.preventDefault(); }}>Sign in</Link>
   </AccountFrame>;
 }
 

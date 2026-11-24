@@ -17,6 +17,8 @@ function App() {
   const navigate = useNavigate()
   const cache = useQueryClient()
   const { session, setSession, error } = useSession()
+  const guest = session?.user?.account_type === 'guest'
+  const workspaceViews = guest ? views.slice(0, -1) : views
   const [controller] = useState(() => new DraftController(saveNote, () => { void cache.invalidateQueries({ queryKey: ['notes'] }) }))
   const draftState = useSyncExternalStore(controller.subscribe, controller.getSnapshot)
   const [signoutError, setSignoutError] = useState('')
@@ -37,6 +39,7 @@ function App() {
   useEffect(() => {
     if (accountChanged) {
       resetCsrf(); cache.clear()
+      setLeaveAction(null)
       if (controller.dirty) controller.expire()
       else { controller.clear(); controller.owner = session?.authenticated ? session.user!.username : null }
     } else if (session?.authenticated && !controller.owner) controller.owner = session.user!.username
@@ -44,8 +47,9 @@ function App() {
   useEffect(() => {
     if (recovering) return
     if (session?.authenticated && !location.pathname.startsWith('/workspace')) navigate('/workspace/notes', { replace: true })
+    if (guest && location.pathname === '/workspace/settings') navigate('/workspace/notes', { replace: true })
     if (session && !session.authenticated && location.pathname.startsWith('/workspace')) navigate('/signin', { replace: true })
-  }, [session, recovering, location.pathname, navigate])
+  }, [session, recovering, guest, location.pathname, navigate])
   useEffect(() => {
     if (blocker.state !== 'blocked' || flushingRoute.current === blocker.location.key) return
     const key = blocker.location.key
@@ -61,16 +65,25 @@ function App() {
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
   }, [controller])
-  function signedOut() {
+  function signedOut(destination = '/signin') {
     controller.clear(); controller.owner = null; cache.clear(); resetCsrf()
-    setSession({ authenticated: false }); setSignoutError(''); navigate('/signin', { replace: true })
+    setSession({ authenticated: false }); setSignoutError(''); navigate(destination, { replace: true })
   }
   async function signout() {
-    if (leaving) return
+    if (leaving || (guest && !window.confirm('End this demo and permanently delete its notes and folders?'))) return
+    const username = session?.user?.username
     setLeaving(true)
     const action = async () => {
-      try { await api('logout', 'POST', {}); announceAccountChange(); signedOut() }
-      catch { setSignoutError('Unable to sign out. Check your connection and try again.') }
+      if (controller.owner !== username) return
+      try {
+        await api(guest ? 'demo/end' : 'logout', 'POST', guest ? { username } : {})
+        if (controller.owner !== username) return
+        announceAccountChange()
+        signedOut(guest ? '/' : '/signin')
+      } catch (error_) {
+        if (controller.owner !== username) return
+        setSignoutError(error_ instanceof Error ? error_.message : 'Unable to end the session. Try again.')
+      }
     }
     try {
       if (await controller.flush()) await action()
@@ -98,25 +111,27 @@ function App() {
       controller.clear(); controller.owner = null; cache.clear(); resetCsrf()
       if (ended) setSession({ authenticated: false })
       if (blocker.state === 'blocked') blocker.reset()
-      navigate(ended || !session?.authenticated ? '/signin' : '/workspace/notes', { replace: true })
+      navigate(ended || !session?.authenticated ? (guest ? '/' : '/signin') : '/workspace/notes', { replace: true })
     }}>Discard draft and continue</button></AccountFrame>
   if (accountChanged) return <AccountFrame><output>Updating your workspace…</output></AccountFrame>
   if (error && !session) return <AccountFrame><p role="alert">{error}</p><button onClick={() => window.location.reload()}>Retry</button></AccountFrame>
   if (!session) return <AccountFrame><output>Checking your session…</output></AccountFrame>
-  if (!session.authenticated) return location.pathname === '/' ? <Entry /> : <AuthForm key={location.pathname} signup={location.pathname === '/signup'} onSession={setSession} />
+  if (!session.authenticated) return location.pathname === '/' ? <Entry onSession={setSession} /> : <AuthForm key={location.pathname} signup={location.pathname === '/signup'} onSession={setSession} />
   const section = views.find(([key]) => location.pathname === `/workspace/${key}`)?.[0] ?? 'notes'
   const view = views.find(([key]) => key === section)![1]
   return <div className="app">
-    <header className="topbar"><Link className="brand" to="/workspace/notes"><span className="mark">n.</span>Personal Notes</Link><button className="signout-button" onClick={() => void signout()}>Sign out</button></header>
-    <aside className="sidebar"><p className="eyebrow">YOUR WORKSPACE</p><nav aria-label="Workspace">{views.map(([key, label]) => <NavLink key={key} to={`/workspace/${key}`}><span>{label}</span></NavLink>)}</nav>
+    <header className="topbar"><Link className="brand" to="/workspace/notes"><span className="mark">n.</span>Personal Notes</Link><button className="signout-button" disabled={leaving} onClick={() => void signout()}>{guest ? 'End demo' : 'Sign out'}</button></header>
+    <aside className="sidebar"><p className="eyebrow">YOUR WORKSPACE</p><nav aria-label="Workspace">{workspaceViews.map(([key, label]) => <NavLink key={key} to={`/workspace/${key}`}><span>{label}</span></NavLink>)}</nav>
       <div className="sidebar-footer"><span className="small-mark">n.</span><p>A little space<br />for your thoughts.</p></div></aside>
     <main key={session.user?.username}><div className="heading"><div><p className="eyebrow">PERSONAL NOTES / WORKSPACE</p><h1>{view}</h1></div><span className="preview-badge">Private workspace</span></div>
-      <div className="notice"><span className="notice-icon" aria-hidden="true">i</span><p><strong>Welcome, {session.user?.username}.</strong> Your notes save automatically. Use fictional sample data only.</p></div>
+      <div className="notice"><span className="notice-icon" aria-hidden="true">i</span>{guest ?
+        <p><strong>Temporary demo workspace.</strong> Use fictional sample data only. Expires <time dateTime={session.user!.expires_at}>{new Date(session.user!.expires_at).toLocaleString()}</time>. End demo deletes this workspace.</p> :
+        <p><strong>Welcome, {session.user?.username}.</strong> Your notes save automatically. Use fictional sample data only.</p>}</div>
       {error && <p role="alert" className="form-error">{error}</p>}{signoutError && <p role="alert" className="form-error">{signoutError}</p>}
-      <label className="mobile-selector">Workspace view<select value={`/workspace/${section}`} onChange={event => navigate(event.target.value)}>{views.map(([key, label]) => <option key={key} value={`/workspace/${key}`}>{label}</option>)}</select></label>
+      <label className="mobile-selector">Workspace view<select value={guest && section === 'settings' ? '/workspace/notes' : `/workspace/${section}`} onChange={event => navigate(event.target.value)}>{workspaceViews.map(([key, label]) => <option key={key} value={`/workspace/${key}`}>{label}</option>)}</select></label>
       {(blocker.state === 'blocked' || leaveAction) && <section className="leave-guard" role="alert" aria-label="Unsaved changes"><h2>Your draft has not been saved</h2><p>Stay here to keep editing, retry saving, or explicitly discard before leaving.</p>
         <button disabled={leaving} onClick={() => void leave(false)}>Retry save and leave</button><button disabled={leaving} onClick={() => { navigationRevision.current++; flushingRoute.current = null; if (blocker.state === 'blocked') { blocker.reset() } setLeaveAction(null) }}>Stay in editor</button><button disabled={leaving} onClick={() => void leave(true)}>Discard and leave</button></section>}
-      {section === 'settings' ? <Settings session={session} onSignedOut={signedOut} /> :
+      {section === 'settings' ? (guest ? <Link to="/workspace/notes">Back to notes</Link> : <Settings session={session} onSignedOut={signedOut} />) :
         <NotesWorkspace owner={session.user!.username} controller={controller} sessionLost={sessionLost} locked={leaving} />}
       <footer className="page-footer">A little space for your thoughts.<span>Sample data only · Portfolio project</span></footer>
     </main></div>

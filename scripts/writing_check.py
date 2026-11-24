@@ -1,4 +1,4 @@
-"""Run Chromium writing and organisation checks on a disposable stack or HTTPS origin."""
+"""Run Chromium writing and guest checks on a disposable stack or HTTPS origin."""
 
 import argparse
 import os
@@ -68,7 +68,7 @@ def main():
             image,
         )
         print(
-            "PASS writing, recovery and organisation checks; disposable account cleanup verified",
+            "PASS writing, organisation and guest checks; disposable account cleanup verified",
             flush=True,
         )
     finally:

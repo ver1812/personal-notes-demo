@@ -1,21 +1,23 @@
 import json
+import secrets
 from datetime import timedelta
 from functools import wraps
 
 from axes.handlers.proxy import AxesProxyHandler
 from django.conf import settings
-from django.contrib.auth import HASH_SESSION_KEY, authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout
 from django.core.exceptions import RequestDataTooBig, ValidationError
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse, QueryDict
 from django.middleware.csrf import get_token
 from django.utils import timezone
-from django.utils.crypto import constant_time_compare
 
 from . import validation
 from .cleanup import cleanup_expired
+from .demo import seed_workspace
 from .models import AdmissionPool, User
 from .responses import error, locked_out
+from .session_access import locked_user
 from .throttles import throttle
 
 AUTH_FAILED = "Unable to sign in with these details."
@@ -70,7 +72,7 @@ def session_data(request):
 
 def start_session(request, user):
     login(request, user, backend="accounts.backends.ActiveAccountBackend")
-    deadline = timezone.now() + timedelta(hours=12)
+    deadline = user.expires_at if user.is_guest else timezone.now() + timedelta(hours=12)
     request.session["absolute_expiry"] = deadline.timestamp()
     request.session.set_expiry(deadline)
 
@@ -152,19 +154,61 @@ def signout(request, data):
     return JsonResponse({"authenticated": False})
 
 
+@endpoint(["POST"])
+def start_demo(request, data):
+    if request.user.is_authenticated:
+        with transaction.atomic():
+            user = locked_user(request)
+            if user is None:
+                return error("Your session ended. Try again.", "authentication_required", 401)
+            if not user.is_guest:
+                return error("Sign out before starting a demo.", "already_signed_in", 409)
+            return JsonResponse(session_data(request))
+
+    limited = throttle(request, "demo", 2, 3600)
+    if limited is not None:
+        return limited
+    cleanup_expired()
+    with transaction.atomic():
+        AdmissionPool.objects.select_for_update().get(name="guest")
+        now = timezone.now()
+        active_guests = User.objects.filter(is_guest=True, is_active=True, expires_at__gt=now)
+        if active_guests.count() >= settings.GUEST_ACCOUNT_LIMIT:
+            return error("Demo workspaces are at capacity. Try again later.", "guest_capacity", 409)
+        user = User(
+            username=f"demo_{secrets.token_hex(12)}",
+            is_guest=True,
+            expires_at=now + timedelta(hours=24),
+        )
+        user.set_unusable_password()
+        user.save(force_insert=True)
+        seed_workspace(user)
+        start_session(request, user)
+        # Keep the authenticated database session in the same commit as the workspace.
+        request.session.save()
+        return JsonResponse(session_data(request), status=201)
+
+
+@endpoint(["POST"], ["username"])
+def end_demo(request, data):
+    with transaction.atomic():
+        user = locked_user(request)
+        if user is None:
+            return error("Your demo session ended.", "authentication_required", 401)
+        if not user.is_guest:
+            return error("This account is not a guest workspace.", "guest_required", 403)
+        if "username" in data and data["username"] != user.username:
+            return error(
+                "Your demo workspace changed. Reload before ending it.", "demo_changed", 409
+            )
+        user.delete()
+        logout(request)
+    return JsonResponse({"authenticated": False})
+
+
 def locked_account(request):
-    if not request.user.is_authenticated:
-        return None
-    user = User.objects.select_for_update().filter(pk=request.user.pk, is_active=True).first()
-    if user is None or user.is_guest or user.expires_at <= timezone.now():
-        return None
-    if not constant_time_compare(
-        user.get_session_auth_hash(), request.session.get(HASH_SESSION_KEY, "")
-    ):
-        return None
-    if request.session.get("absolute_expiry", 0) <= timezone.now().timestamp():
-        return None
-    return user
+    user = locked_user(request)
+    return user if user is not None and not user.is_guest else None
 
 
 def current_password(request, user, value):
