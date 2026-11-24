@@ -4,7 +4,7 @@ import { copyText, DraftController, type Draft, type Envelope, type Save } from 
 
 const doc = (text = '') => ({ type: 'doc', content: [{ type: 'paragraph', ...(text ? { content: [{ type: 'text', text }] } : {}) }] })
 const draft = (title: string): Draft => ({ title, content: doc(title) })
-const result = (title = 'original', version = 1, id = 'a'): Envelope => ({ note: { ...draft(title), id, version, updated_at: '2026-11-17T00:00:00Z', trashed_at: null }, etag: `"${id}:${version}"` })
+const result = (title = 'original', version = 1, id = 'a'): Envelope => ({ note: { ...draft(title), id, version, updated_at: '2026-11-17T00:00:00Z', trashed_at: null, folder: null }, etag: `"${id}:${version}"` })
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: (error: Error) => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no }); return { promise, resolve, reject } }
 function setup(save: Save = vi.fn().mockResolvedValue(result('edited', 2))) { const controller = new DraftController(save); controller.owner = 'alice'; controller.open(result()); return controller }
 
@@ -91,5 +91,31 @@ describe('draft ownership and autosave', () => {
     const save = vi.fn().mockResolvedValue(result('navigate', 2)); const controller = setup(save)
     controller.edit(draft('navigate')); expect(await controller.flush()).toBe(true)
     expect(save).toHaveBeenCalledTimes(1); await vi.advanceTimersByTimeAsync(1000); expect(save).toHaveBeenCalledTimes(1)
+  })
+  it('flushes before a note action and uses the revision acknowledged by the save', async () => {
+    const save = setup()
+    save.edit(draft('edited'))
+    const moved = result('edited', 3)
+    moved.note.folder = 'travel'
+    const action = vi.fn().mockResolvedValue(moved)
+    expect(await save.change('a', action)).toBe(moved)
+    expect(action).toHaveBeenCalledExactlyOnceWith('"a:2"')
+    expect(save.getSnapshot().etag).toBe('"a:3"')
+    expect(save.getSnapshot().draft?.title).toBe('edited')
+  })
+  it('does not send a note action after failed autosave and retains the draft', async () => {
+    const controller = setup(vi.fn().mockRejectedValue(new Error('Offline')))
+    controller.edit(draft('retain before Trash'))
+    const action = vi.fn()
+    expect(await controller.change('a', action)).toBeUndefined()
+    expect(action).not.toHaveBeenCalled()
+    expect(controller.getSnapshot().draft?.title).toBe('retain before Trash')
+  })
+  it('keeps the open text on a stale lifecycle action even when there is no pending save', async () => {
+    const controller = setup()
+    const action = vi.fn().mockRejectedValue(new ApiError('Conflict', 412, 'precondition_failed'))
+    expect(await controller.change('a', action)).toBeUndefined()
+    expect(controller.getSnapshot().status).toBe('conflict')
+    expect(controller.getSnapshot().draft?.title).toBe('original')
   })
 })

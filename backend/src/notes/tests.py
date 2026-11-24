@@ -11,9 +11,10 @@ from django.test import Client, TestCase, TransactionTestCase
 from django.utils import timezone
 
 from .content import EMPTY_DOCUMENT
-from .models import Note
+from .models import Folder, Note
 
 URL = "/api/notes/"
+FOLDERS = "/api/folders/"
 
 
 def document(text):
@@ -50,6 +51,19 @@ def update(client, note_id, data, etag=None, **extra):
     if etag is not None:
         extra["HTTP_IF_MATCH"] = etag
     return client.patch(f"{URL}{note_id}/", data=data, content_type="application/json", **extra)
+
+
+def create_folder(client, name):
+    return client.post(FOLDERS, data={"name": name}, content_type="application/json")
+
+
+def lifecycle(client, note_id, action, etag=None):
+    headers = {} if etag is None else {"HTTP_IF_MATCH": etag}
+    if action == "delete":
+        return client.delete(f"{URL}{note_id}/", **headers)
+    return client.post(
+        f"{URL}{note_id}/{action}/", data={}, content_type="application/json", **headers
+    )
 
 
 class NoteTests(TestCase):
@@ -164,7 +178,7 @@ class NoteTests(TestCase):
             {"title": "x" * 201},
             {"title": "\ud800"},
             {"title": "Null\x00character"},
-            {"folder": str(uuid.uuid4())},
+            {"folder": "invalid folder UUID"},
             {"version": 22},
             {"owner": self.bob.pk},
             {"plain_text": "Injected"},
@@ -258,12 +272,119 @@ class NoteTests(TestCase):
             self.assertEqual(
                 self.a.post(URL, data=raw, content_type="application/json").status_code, 400
             )
-        self.assertEqual(self.a.delete(f"{URL}{note_id}/").status_code, 405)
+        self.assertEqual(self.a.delete(f"{URL}{note_id}/").status_code, 428)
         self.assertEqual(self.a.put(URL, data={}, content_type="application/json").status_code, 405)
         self.assertEqual(self.a.post(URL, data={}).status_code, 400)
         Note.objects.filter(pk=note_id).update(trashed_at=timezone.now())
         self.assertEqual(update(self.a, note_id, {"title": "Trashed"}, tag).status_code, 409)
         self.assertEqual(self.a.get(f"{URL}{note_id}/").status_code, 200)
+
+    def test_folder_crud_validates_names_and_keeps_ownership_private(self):
+        for name in [" ", "x" * 61, "null\x00character", "\ud800", None]:
+            self.assertEqual(create_folder(self.a, name).status_code, 400)
+        first = create_folder(self.a, "  Travel  ")
+        self.assertEqual(first.status_code, 201)
+        folder = first.json()
+        self.assertEqual(folder["name"], "Travel")
+        self.assertEqual(create_folder(self.a, "TRAVEL").status_code, 409)
+        self.assertEqual(create_folder(self.b, "TRAVEL").status_code, 201)
+        self.assertEqual(self.a.get(FOLDERS).json(), {"folders": [folder]})
+        path = f"{FOLDERS}{folder['id']}/"
+        missing = self.b.delete(f"{FOLDERS}{uuid.uuid4()}/")
+        foreign = self.b.delete(path)
+        self.assertEqual(foreign.status_code, 404)
+        self.assertEqual(foreign.json(), missing.json())
+        self.assertEqual(
+            self.b.patch(path, data="bad", content_type="application/json").status_code, 404
+        )
+        create_folder(self.a, "Work")
+        for name, status in [(" work ", 409), ("TRAVEL", 200), (" Projects ", 200)]:
+            response = self.a.patch(path, data={"name": name}, content_type="application/json")
+            self.assertEqual(response.status_code, status)
+        self.assertEqual(response.json()["name"], "Projects")
+        self.alice.delete()
+        self.assertEqual(Folder.objects.count(), 1)
+
+    def test_folder_deletion_unfiles_active_and_trashed_notes_and_advances_etags(self):
+        folder = create_folder(self.a, "Travel").json()["id"]
+        content = document("Original northern lantern")
+        content["content"][0]["content"][0]["marks"] = [{"type": "bold"}]
+        original = create(self.a, {"content": content})
+        note_id = original.json()["id"]
+        moved = update(self.a, note_id, {"folder": folder}, original["ETag"])
+        self.assertEqual(moved.json()["folder"], folder)
+        active = create(self.a, {"folder": folder})
+        active_id = active.json()["id"]
+        trash = lifecycle(self.a, note_id, "trash", moved["ETag"])
+        self.assertEqual(trash.json()["folder"], folder)
+        self.assertEqual(self.a.get(URL + "?q=lantern").json()["notes"], [])
+        trash_query = URL + f"?view=trash&folder={folder}&q=LANTERN"
+        self.assertEqual(self.a.get(trash_query).json()["notes"][0]["id"], note_id)
+        self.assertEqual(self.a.delete(f"{FOLDERS}{folder}/").status_code, 204)
+        self.assertEqual(self.a.get(trash_query).status_code, 404)
+        self.assertEqual(
+            update(self.a, active_id, {"title": "stale"}, active["ETag"]).status_code, 412
+        )
+        self.assertEqual(lifecycle(self.a, note_id, "restore", trash["ETag"]).status_code, 412)
+        unfiled = self.a.get(f"{URL}{note_id}/")
+        self.assertIsNone(unfiled.json()["folder"])
+        self.assertEqual(unfiled.json()["version"], trash.json()["version"] + 1)
+        restored = lifecycle(self.a, note_id, "restore", unfiled["ETag"])
+        self.assertEqual(restored.json()["content"], content)
+        self.assertIsNone(restored.json()["trashed_at"])
+        self.assertEqual(
+            self.a.get(URL + "?folder=none&q=lantern").json()["notes"][0]["id"], note_id
+        )
+        active_unfiled = self.a.get(f"{URL}{active_id}/").json()
+        self.assertIsNone(active_unfiled["folder"])
+        self.assertEqual(active_unfiled["version"], active.json()["version"] + 1)
+
+    def test_folder_assignment_and_note_lifecycle_reject_foreign_ids(self):
+        foreign = create_folder(self.b, "Private folder").json()["id"]
+        missing = str(uuid.uuid4())
+        original = create(self.a)
+        note_id = original.json()["id"]
+        for folder_id in [foreign, missing]:
+            self.assertEqual(create(self.a, {"folder": folder_id}).status_code, 404)
+            self.assertEqual(
+                update(self.a, note_id, {"folder": folder_id}, original["ETag"]).status_code, 404
+            )
+            self.assertEqual(self.a.get(URL + f"?folder={folder_id}").status_code, 404)
+        trashed = lifecycle(self.a, note_id, "trash", original["ETag"])
+        for action in ["trash", "restore", "delete"]:
+            for tag in [None, trashed["ETag"]]:
+                denied = lifecycle(self.b, note_id, action, tag)
+                absent = lifecycle(self.b, missing, action, tag)
+                self.assertEqual(denied.status_code, 404)
+                self.assertEqual(denied.json(), absent.json())
+        self.assertEqual(self.a.get(f"{URL}{note_id}/")["ETag"], trashed["ETag"])
+
+    def test_only_permanent_deletion_frees_a_note_slot(self):
+        folder_id = create_folder(self.a, "Travel").json()["id"]
+        original = create(self.a, {"folder": folder_id})
+        note_id, tag = original.json()["id"], original["ETag"]
+        Note.objects.bulk_create([Note(owner=self.alice) for _ in range(24)])
+        self.assertEqual(lifecycle(self.a, note_id, "delete", tag).status_code, 409)
+        self.assertEqual(lifecycle(self.a, note_id, "trash").status_code, 428)
+        trashed = lifecycle(self.a, note_id, "trash", tag)
+        current_tag = trashed["ETag"]
+        self.assertEqual(lifecycle(self.a, note_id, "restore", tag).status_code, 412)
+        self.assertEqual(update(self.a, note_id, {"folder": None}, current_tag).status_code, 409)
+        restored = lifecycle(self.a, note_id, "restore", current_tag)
+        self.assertEqual(restored.json()["folder"], folder_id)
+        trashed_again = lifecycle(self.a, note_id, "trash", restored["ETag"])
+        self.assertEqual(create(self.a).json()["code"], "note_quota")
+        self.a.delete(f"{FOLDERS}{folder_id}/")
+        self.assertEqual(create(self.a).json()["code"], "note_quota")
+        self.assertEqual(
+            lifecycle(self.a, note_id, "delete", trashed_again["ETag"]).status_code, 412
+        )
+        current = self.a.get(f"{URL}{note_id}/")
+        deleted = lifecycle(self.a, note_id, "delete", current["ETag"])
+        self.assertEqual(deleted.status_code, 204)
+        self.assertNotIn("ETag", deleted)
+        self.assertEqual(self.a.get(f"{URL}{note_id}/").status_code, 404)
+        self.assertEqual(create(self.a).status_code, 201)
 
 
 class NoteRaceTests(TransactionTestCase):
@@ -293,6 +414,12 @@ class NoteRaceTests(TransactionTestCase):
         statuses = self.parallel(lambda client, i: create(client, {"title": str(i)}).status_code)
         self.assertEqual(sorted(statuses), [201, 409])
         self.assertEqual(Note.objects.filter(owner=self.user).count(), 25)
+
+    def test_concurrent_folder_creation_cannot_overfill_quota(self):
+        Folder.objects.bulk_create([Folder(owner=self.user, name=str(i)) for i in range(9)])
+        statuses = self.parallel(lambda client, i: create_folder(client, f"Folder {i}").status_code)
+        self.assertEqual(sorted(statuses), [201, 409])
+        self.assertEqual(Folder.objects.filter(owner=self.user).count(), 10)
 
     def test_same_etag_concurrent_patch_has_exactly_one_winner(self):
         original = create(self.client)

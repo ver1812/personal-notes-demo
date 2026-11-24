@@ -128,7 +128,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Chromium writing, conflict and failed-save acceptance
+      - name: Chromium writing, recovery and note organisation acceptance
         run: |
           mkdir -p artifacts/ci
           python3 scripts/writing_check.py 2>&1 | tee artifacts/ci/writing-check.log
@@ -139,4 +139,5 @@ jobs:
           path: |
             artifacts/ci/writing-check.log
             artifacts/2b/*.png
+            artifacts/3a/*.png
           retention-days: 14

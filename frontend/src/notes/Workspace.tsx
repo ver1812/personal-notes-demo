@@ -1,76 +1,205 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLocation, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../api'
-import { createNote, getNote, listNotes } from './api'
+import { changeNote, createNote, deleteFolder, getNote, listFolders, listNotes, saveFolder } from './api'
 import type { DraftController } from './draft'
 import { NoteEditor } from './Editor'
+
+function workspaceUrl(path: string, folder?: string, note?: string) {
+  const params = new URLSearchParams()
+  if (folder) params.set('folder', folder)
+  if (note) params.set('note', note)
+  return params.size ? path + '?' + params : path
+}
 
 export function NotesWorkspace({ owner, controller, sessionLost, locked }: Readonly<{ owner: string; controller: DraftController; sessionLost: () => void; locked: boolean }>) {
   const location = useLocation()
   const navigate = useNavigate()
   const cache = useQueryClient()
-  const id = new URLSearchParams(location.search).get('note')
+  const route = useRef<string | null>(location.key)
+  route.current = location.key
+  useEffect(() => () => { route.current = null }, [])
+  const path = location.pathname === '/workspace' ? '/workspace/notes' : location.pathname
+  const params = new URLSearchParams(location.search)
+  const id = params.get('note')
+  const inTrash = path === '/workspace/trash'
+  const folder = path === '/workspace/folders' ? params.get('folder') ?? 'none' : undefined
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
-  const [creating, setCreating] = useState(false)
+  const [pending, setPending] = useState(false)
   const [message, setMessage] = useState('')
+  const [atQuota, setAtQuota] = useState(false)
   const [editorRevision, setEditorRevision] = useState(0)
-  const [reloading, setReloading] = useState(false)
+  const [folderForm, setFolderForm] = useState<'create' | 'rename' | null>(null)
+  const [name, setName] = useState('')
   useEffect(() => { const timer = setTimeout(() => setQuery(search), 250); return () => clearTimeout(timer) }, [search])
-  const listing = useQuery({ queryKey: ['notes', owner, query], queryFn: ({ signal }) => listNotes(query, signal) })
+  useEffect(() => { setMessage(''); setAtQuota(false); setFolderForm(null) }, [location.key])
+  const listing = useQuery({
+    queryKey: ['notes', owner, inTrash, folder, query],
+    queryFn: ({ signal }) => listNotes(query, inTrash ? 'trash' : 'active', folder, signal),
+  })
+  const folders = useQuery({ queryKey: ['folders', owner], queryFn: ({ signal }) => listFolders(signal) })
   const detail = useQuery({ queryKey: ['note', owner, id], queryFn: ({ signal }) => getNote(id!, signal), enabled: !!id })
+  const selectedFolder = folders.data?.find(item => item.id === folder)
+  const currentNote = controller.getSnapshot().note
+  const opened = id && currentNote?.id === id
+  const active = opened && inTrash === Boolean(currentNote.trashed_at)
+  const busy = locked || pending
+
   useEffect(() => {
     if (detail.data && detail.data.note.id === id) controller.receive(detail.data)
   }, [controller, detail.data, id])
   useEffect(() => {
-    if ([listing.error, detail.error].some(error => error instanceof ApiError && error.status === 401)) sessionLost()
-  }, [listing.error, detail.error, sessionLost])
+    if ([listing.error, detail.error, folders.error].some(error => error instanceof ApiError && error.status === 401)) sessionLost()
+  }, [listing.error, detail.error, folders.error, sessionLost])
+
+  const currentRoute = () => controller.owner === owner && route.current === location.key
+  const back = () => navigate(workspaceUrl(path, folder))
+  const refreshLists = () => void cache.invalidateQueries({ queryKey: ['notes', owner] })
+
+  async function run(action: () => Promise<void>) {
+    if (busy) return
+    setPending(true)
+    setMessage('')
+    setAtQuota(false)
+    try {
+      await action()
+    } catch (error) {
+      if (currentRoute()) {
+        if (error instanceof ApiError && error.status === 401) sessionLost()
+        else {
+          setAtQuota(error instanceof ApiError && error.code === 'note_quota')
+          setMessage(error instanceof Error ? error.message : 'Unable to finish this action. Try again.')
+        }
+      }
+    } finally {
+      setPending(false)
+    }
+  }
+
+  async function flushOpenNote() {
+    if (controller.getSnapshot().note?.id !== id || await controller.flush()) return currentRoute()
+    if (currentRoute()) setMessage('Save or explicitly discard your current draft before continuing.')
+    return false
+  }
+
   async function create() {
-    if (creating) return
-    setCreating(true); setMessage('')
-    try {
-      if (!await controller.flush()) { setMessage('Save or explicitly discard your current draft before creating a note.'); return }
-      const result = await createNote()
-      if (controller.owner !== owner) return
-      cache.setQueryData(['note', owner, result.note.id], result)
-      void cache.invalidateQueries({ queryKey: ['notes', owner] })
-      navigate(`/workspace/notes?note=${result.note.id}`)
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) sessionLost()
-      else setMessage(error instanceof ApiError && error.code === 'note_quota' ? 'All 25 note slots are in use. You can still edit existing notes. Trash and permanent deletion arrive in the next increment.' : error instanceof Error ? error.message : 'Unable to create a note.')
-    } finally { setCreating(false) }
+    if (!await flushOpenNote()) return
+    const result = await createNote(selectedFolder?.id)
+    if (controller.owner !== owner) return
+    cache.setQueryData(['note', owner, result.note.id], result)
+    refreshLists()
+    if (currentRoute()) navigate(workspaceUrl(path, folder, result.note.id))
   }
+
   async function reload() {
-    if (reloading || !id || !window.confirm('Discard your draft and reload the saved version? Copy your text first if you want to keep it.')) return
-    setReloading(true)
-    try {
-      const result = await getNote(id)
-      if (controller.owner !== owner || controller.getSnapshot().note?.id !== id) return
-      controller.open(result); setEditorRevision(value => value + 1)
-      cache.setQueryData(['note', owner, id], result)
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) sessionLost()
-      else setMessage('Unable to reload. Your draft is still here. Try again when connected.')
-    } finally { setReloading(false) }
+    if (!id || !window.confirm('Discard your draft and reload the saved version? Copy your text first if you want to keep it.')) return
+    const result = await getNote(id)
+    if (!currentRoute() || controller.getSnapshot().note?.id !== id) return
+    controller.open(result)
+    setEditorRevision(value => value + 1)
+    cache.setQueryData(['note', owner, id], result)
   }
-  const active = id && controller.getSnapshot().note?.id === id
+
+  async function updateNote(action: Parameters<typeof changeNote>[2]) {
+    if (!id) return
+    if (action === 'delete' && !window.confirm('Permanently delete this note? It cannot be restored.')) return
+    const result = await controller.change(id, etag => changeNote(id, etag, action))
+    if (result === undefined || controller.owner !== owner) return
+    if (result) cache.setQueryData(['note', owner, id], result)
+    else cache.removeQueries({ queryKey: ['note', owner, id] })
+    refreshLists()
+    if (!currentRoute()) return
+    if (action === 'trash' || action === 'delete') back()
+    else if (action === 'restore') navigate(workspaceUrl('/workspace/folders', result?.note.folder ?? 'none', id))
+    else if (folder !== undefined) navigate(workspaceUrl(path, action.folder ?? 'none', id))
+  }
+
+  async function submitFolder() {
+    if (folderForm === 'rename' && !selectedFolder) return
+    const result = await saveFolder(name, folderForm === 'rename' ? selectedFolder?.id : undefined)
+    if (controller.owner !== owner) return
+    void cache.invalidateQueries({ queryKey: ['folders', owner] })
+    if (currentRoute()) {
+      setFolderForm(null)
+      navigate(workspaceUrl(path, result.id, folderForm === 'rename' ? id ?? undefined : undefined))
+    }
+  }
+
+  async function removeFolder() {
+    if (!selectedFolder || !window.confirm('Delete this folder? Its notes will move to No folder, including notes in Trash.')) return
+    if (!await flushOpenNote()) return
+    await deleteFolder(selectedFolder.id)
+    if (controller.owner !== owner) return
+    void cache.invalidateQueries({ queryKey: ['folders', owner] })
+    void cache.invalidateQueries({ queryKey: ['note', owner] })
+    refreshLists()
+    if (currentRoute()) {
+      if (controller.getSnapshot().note?.folder === selectedFolder.id) controller.clear()
+      navigate(workspaceUrl(path, 'none'))
+    }
+  }
+
+  const feedback = message && <div role="alert" className="form-error">
+    <p>{message}</p>{atQuota && <Link to="/workspace/trash">Go to Trash</Link>}
+  </div>
+  const folderError = folders.isError && <div role="alert"><p>Couldn't load folders.</p><button type="button" onClick={() => void folders.refetch()}>Retry folders</button></div>
+  const noteActions = currentNote && <div className="workspace-actions">
+    {currentNote.trashed_at ? <>
+      <button type="button" disabled={busy} onClick={() => void run(() => updateNote('restore'))}>Restore note</button>
+      <button type="button" className="danger-button" disabled={busy} onClick={() => void run(() => updateNote('delete'))}>Delete permanently</button>
+    </> : <>
+      {folderError}
+      <label>Move to folder<select disabled={busy || !folders.data} value={currentNote.folder ?? ''} onChange={event => {
+        const destination = event.target.value || null
+        void run(() => updateNote({ folder: destination }))
+      }}>
+        <option value="">No folder</option>
+        {currentNote.folder && !folders.data?.some(item => item.id === currentNote.folder) && <option value={currentNote.folder}>Current folder</option>}
+        {folders.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select></label>
+      <button type="button" disabled={busy} onClick={() => void run(() => updateNote('trash'))}>Move to Trash</button>
+    </>}
+    {!folderForm && feedback}
+  </div>
+
   return <div className={`workspace-grid writing-workspace ${id ? 'note-open' : ''}`}>
     <section className="note-list" aria-labelledby="list-heading">
-      <div className="list-heading"><h2 id="list-heading">Your notes</h2><span className="count">{listing.data?.length ?? '—'}</span></div>
+      <div className="list-heading"><h2 id="list-heading">{inTrash ? 'Trashed notes' : 'Your notes'}</h2><span className="count">{listing.data?.length ?? '—'}</span></div>
+      {folder !== undefined && <div className="workspace-actions">
+        {folderError}
+        <label>Folder<select value={folder} disabled={!folders.data || busy} onChange={event => navigate(workspaceUrl(path, event.target.value))}>
+          <option value="none">No folder</option>
+          {folder !== 'none' && !selectedFolder && <option value={folder}>Selected folder</option>}
+          {folders.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        </select></label>
+        <button type="button" disabled={busy} onClick={() => { setName(''); setFolderForm('create') }}>New folder</button>
+        {selectedFolder && <>
+          <button type="button" disabled={busy} onClick={() => { setName(selectedFolder.name); setFolderForm('rename') }}>Rename folder</button>
+          <button type="button" disabled={busy} onClick={() => void run(removeFolder)}>Delete folder</button>
+        </>}
+        {folderForm && <form onSubmit={event => { event.preventDefault(); void run(submitFolder) }}>
+          <label>Folder name<input value={name} onChange={event => setName(event.target.value)} required maxLength={60} disabled={busy} /></label>
+          <button type="submit" disabled={busy}>{folderForm === 'rename' ? 'Save name' : 'Create folder'}</button>
+          <button type="button" disabled={busy} onClick={() => setFolderForm(null)}>Cancel</button>
+        </form>}
+      </div>}
       <label className="search-label">Search notes<input type="search" placeholder="Search titles and text" maxLength={200} value={search} onChange={event => setSearch(event.target.value)} /></label>
-      <button type="button" className="new-note" disabled={creating} onClick={() => void create()}>{creating ? 'Creating…' : '+ New note'}</button>
-      {message && <p role="alert" className="form-error">{message}</p>}
-      {listing.isPending || search !== query ? <p role="status">Loading notes…</p> : listing.isError ? <div role="alert"><p>Couldn't load notes. Check your connection.</p><button onClick={() => void listing.refetch()}>Retry notes</button></div> :
+      {!inTrash && <button type="button" className="new-note" disabled={busy || (folder !== undefined && folder !== 'none' && !selectedFolder)} onClick={() => void run(create)}>+ New note</button>}
+      {/* Keep list actions visible on desktop and note actions visible in the narrow editor. */}
+      {(!active || folderForm) && feedback}
+      {listing.isPending || search !== query ? <p role="status">Loading notes…</p> : listing.isError ? <div role="alert"><p>{listing.error.message}</p><button onClick={() => void listing.refetch()}>Retry notes</button></div> :
         listing.data.length ? <ul className="note-summaries">{listing.data.map(note => <li key={note.id}><button type="button" aria-current={note.id === id ? 'page' : undefined}
-          onClick={() => navigate(`/workspace/notes?note=${note.id}`)}><strong>{note.title}</strong><span>{note.preview || 'Empty note'}</span><time dateTime={note.updated_at}>{new Date(note.updated_at).toLocaleDateString()}</time></button></li>)}</ul> :
-          <div className="list-empty"><div className="paper-icon" aria-hidden="true">≡</div><h3>{query ? 'No matching notes' : 'Room for your ideas'}</h3>
-            <p>{query ? 'Try a different word or clear your search.' : 'Create your first note to start writing.'}</p></div>}
+          onClick={() => navigate(workspaceUrl(path, folder, note.id))}><strong>{note.title}</strong><span>{note.preview || 'Empty note'}</span><time dateTime={note.updated_at}>{new Date(note.updated_at).toLocaleDateString()}</time></button></li>)}</ul> :
+          <div className="list-empty"><div className="paper-icon" aria-hidden="true">≡</div><h3>{query ? 'No matching notes' : inTrash ? 'Trash is empty' : folder !== undefined ? 'No notes in this folder' : 'Room for your ideas'}</h3>
+            <p>{query ? 'Try a different word or clear your search.' : inTrash ? 'Notes you move to Trash appear here.' : 'Create a note to start writing.'}</p></div>}
     </section>
-    {active ? <NoteEditor key={`${id}:${editorRevision}`} controller={controller} reload={() => void reload()} back={() => navigate('/workspace/notes')} locked={locked || reloading} /> :
+    {active ? <NoteEditor key={id + ':' + editorRevision} controller={controller} reload={() => void run(reload)} back={back} locked={busy} actions={noteActions} /> :
       <section className="editor live-editor"><div className="editor-empty">
-        {id ? detail.isError ? <div role="alert"><h2>Couldn't open this note</h2><p>{detail.error.message}</p><button onClick={() => void detail.refetch()}>Retry opening note</button><button onClick={() => navigate('/workspace/notes')}>Back to notes</button></div> : <p role="status">Loading note…</p> :
-          <><p className="eyebrow">A CLEAR PAGE, A CLEAR MIND</p><h2>A little space<br />for your thoughts.</h2><p>Open a note or create a new one.<br />Your changes save as you write.</p></>}
+        {id ? opened ? <div role="status"><h2>This note is in another view</h2><Link to={workspaceUrl(inTrash ? '/workspace/notes' : '/workspace/trash', undefined, id)}>Open {inTrash ? 'in All notes' : 'in Trash'}</Link></div> :
+          detail.isError ? <div role="alert"><h2>Couldn't open this note</h2><p>{detail.error.message}</p><button onClick={() => void detail.refetch()}>Retry opening note</button><button onClick={back}>Back to notes</button></div> : <p role="status">Loading note…</p> :
+          <><h2>{inTrash ? 'Recover a note' : 'A little space for your thoughts.'}</h2><p>{inTrash ? 'Open a trashed note to read, restore or permanently delete it.' : 'Open a note or create a new one.'}</p></>}
       </div></section>}
   </div>
 }
