@@ -4,6 +4,14 @@ Updated: 28 November 2026. Verify live Git/CI state before new work.
 
 ## Current milestone
 
+**3A is complete. Personal Notes v0.2.0 was released on 28 November 2026.**
+
+- [v0.2.0 plan](plan/Plan_v0.2.0.md) · [Deployment verification and screenshots](docs/deployment/v0.2.0.md) · [GitHub release](https://github.com/ver1812/personal-notes-demo/releases/tag/v0.2.0)
+- The live demo runs commit `aad9e548564b62b3ddc95d426b0785b8d3226352`. Favourites and single-note UTF-8 export passed hosted verification. A note created before deployment retained its content after migration.
+- [Export PR #28](https://github.com/ver1812/personal-notes-demo/pull/28) · [Favourites PR #29](https://github.com/ver1812/personal-notes-demo/pull/29) · [Deployment preparation PR #30](https://github.com/ver1812/personal-notes-demo/pull/30)
+
+## v0.1.0 handoff
+
 **4B is complete. Personal Notes v0.1.0 was released on 28 November 2026. The repository is private at the owner's direction.**
 
 - Repository: `ver1812/personal-notes-demo`. Read [guidance](guidance.md) and the [implementation plan](plan/plan.md).
@@ -19,7 +27,7 @@ Updated: 28 November 2026. Verify live Git/CI state before new work.
 
 ## Hosted state and limitations
 
-- The [live demo](https://personal-notes-demo.onrender.com) serves the 4B candidate on the existing Render Free service and Neon PostgreSQL 17 database. Hosted HTTPS, note persistence and account cleanup passed.
+- The [live demo](https://personal-notes-demo.onrender.com) serves v0.2.0 on the existing Render Free service and Neon PostgreSQL 17 database. Hosted HTTPS, note persistence and account cleanup passed.
 - Brotli-capable Chromium received strong ETags. Identity/gzip-only clients can receive proxy-weakened tags and cannot save with those weak tags. Preserve strict If-Match handling.
 - Drafts stay in memory and can be lost in a browser crash. The [2B evidence](docs/verification/2b/README.md) records the earlier development-only advisory and scoped audit classifier.
 
