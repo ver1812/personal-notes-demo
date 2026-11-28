@@ -269,6 +269,26 @@ print('PASS real verified-TLS database connection')
                 "-c",
                 ssl_probe,
             )
+            log_marker = "fictional-log-check-" + secrets.token_hex(8)
+            log_probe = f"""import urllib.error, urllib.request
+request = urllib.request.Request(
+    'http://127.0.0.1:8000/api/missing/?sample={log_marker}',
+    headers={{'Host': 'notes.example.test', 'X-Forwarded-Proto': 'https'}})
+try:
+    urllib.request.urlopen(request, timeout=5)
+except urllib.error.HTTPError as error:
+    assert error.code == 404
+else:
+    raise AssertionError('Expected a missing-route event')
+"""
+            command("docker", "exec", app_name, CONTAINER_PYTHON, "-c", log_probe, quiet=True)
+            output = command("docker", "logs", app_name, quiet=True).stdout
+            assert "startup migrations completed" in output
+            assert "django.request: event details suppressed" in output
+            assert all(
+                value not in output for value in (log_marker, password, env["DJANGO_SECRET_KEY"])
+            )
+            print("PASS production process logs suppressed request details and secrets", flush=True)
             print("PASS production startup, health and HTTPS-proxy response headers", flush=True)
             print(
                 "LOCAL PREFLIGHT ONLY: no real HTTPS origin, provider, "

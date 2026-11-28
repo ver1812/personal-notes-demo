@@ -206,9 +206,15 @@ def end_demo(request, data):
     return JsonResponse({"authenticated": False})
 
 
-def locked_account(request):
+def locked_account(request, data):
     user = locked_user(request)
-    return user if user is not None and not user.is_guest else None
+    if user is None or user.is_guest:
+        return None, error("Sign in to continue.", "authentication_required", 401)
+    if "username" in data and data["username"] != user.username:
+        return None, error(
+            "Your account changed. Reload your settings and try again.", "account_changed", 409
+        )
+    return user, None
 
 
 def current_password(request, user, value):
@@ -220,12 +226,12 @@ def current_password(request, user, value):
     return None
 
 
-@endpoint(["POST"], ["current_password", "password"])
+@endpoint(["POST"], ["current_password", "password", "username"])
 def change_password(request, data):
     with transaction.atomic():
-        user = locked_account(request)
-        if user is None:
-            return error("Sign in to continue.", "authentication_required", 401)
+        user, failure = locked_account(request, data)
+        if failure is not None:
+            return failure
         failure = current_password(request, user, data.get("current_password"))
         if failure is not None:
             return failure
@@ -237,12 +243,12 @@ def change_password(request, data):
     return JsonResponse({"authenticated": False})
 
 
-@endpoint(["DELETE"], ["current_password", "confirm"])
+@endpoint(["DELETE"], ["current_password", "confirm", "username"])
 def delete_account(request, data):
     with transaction.atomic():
-        user = locked_account(request)
-        if user is None:
-            return error("Sign in to continue.", "authentication_required", 401)
+        user, failure = locked_account(request, data)
+        if failure is not None:
+            return failure
         if data.get("confirm") is not True:
             return error("Confirm account deletion.", "confirmation_required", 400)
         failure = current_password(request, user, data.get("current_password"))

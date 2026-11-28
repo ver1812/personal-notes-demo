@@ -1,0 +1,7 @@
+# 4A independent review
+
+Reviewer GPT-6.2 Astra inspected baseline `d63e3f95a8a6caadbb7ac08f2e60542867129f4f`, then reviewed application candidate `9c33b20940446bb3cddacf55143bb230a066a7a4` and its check evidence. The review covered owner scoping and account lifecycle, editor content, save and data-loss behavior, session expiry and logging.
+
+The reviewer identified a stale Settings form that could submit against a different session account after a sign-in in another tab. If the two accounts shared a password, the form could change or delete the account currently signed in while still displaying the earlier username. The browser now sends the displayed username for both operations. Django compares it with the locked account before checking the password or changing state. API callers may omit the additive field and retain the existing session-based contract.
+
+The PostgreSQL regression verified that both accounts and password hashes remained intact and the current session stayed authenticated. It also checked that the mismatch was rejected before password verification. Chromium covered both outgoing form identities and clearing sensitive fields after rejection. The reviewer verified the fix, the runtime logging assertion and the threat model against the candidate and found no remaining material issue in the reviewed changes. [Candidate CI](https://github.com/ver1812/personal-notes-demo/actions/runs/46183208923) · [Assessment and limits](README.md)

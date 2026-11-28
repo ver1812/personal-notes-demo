@@ -137,13 +137,15 @@ export function Settings({ session, onSignedOut }: Readonly<{ session: Session; 
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
+    const currentAccount = { username: session.user!.username, current_password: fields.get("current_password") };
     setMessage(""); setBusy(true);
     try {
       await api(deleting ? "account" : "change-password", deleting ? "DELETE" : "POST", deleting ? {
-        current_password: fields.get("current_password"), confirm: fields.get("confirm") === "on",
-      } : { current_password: fields.get("current_password"), password: fields.get("password") });
+        ...currentAccount, confirm: fields.get("confirm") === "on",
+      } : { ...currentAccount, password: fields.get("password") });
       form.reset(); announceAccountChange(); onSignedOut();
     } catch (error_) {
+      if (error_ instanceof ApiError && error_.code === "account_changed") form.reset();
       if (error_ instanceof ApiError && error_.status === 401) {
         announceAccountChange(); onSignedOut();
       } else setMessage(error_ instanceof Error ? error_.message : "Unable to continue.");
