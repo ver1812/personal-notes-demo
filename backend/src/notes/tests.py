@@ -528,7 +528,8 @@ class NoteFavouriteMigrationTests(TransactionTestCase):
             username="existing_owner", expires_at=timezone.now() + timedelta(days=1)
         )
         folder = apps.get_model("notes", "Folder").objects.create(owner=owner, name="Travel")
-        existing = apps.get_model("notes", "Note").objects.create(
+        old_notes = apps.get_model("notes", "Note").objects
+        existing = old_notes.create(
             owner=owner,
             folder=folder,
             title="Before favourites",
@@ -549,3 +550,6 @@ class NoteFavouriteMigrationTests(TransactionTestCase):
             "updated_at",
         ]:
             self.assertEqual(getattr(migrated, field), getattr(existing, field))
+        # A v0.1.0 process can still create notes after the additive migration.
+        old_writer = old_notes.create(owner=owner, title="After migration")
+        self.assertIs(Note.objects.get(pk=old_writer.pk).is_favourite, False)
