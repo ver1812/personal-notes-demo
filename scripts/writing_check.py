@@ -13,6 +13,9 @@ def main():
     parser.add_argument(
         "origin", nargs="?", help="Optional hosted HTTPS origin; default: fresh local stack"
     )
+    parser.add_argument(
+        "--rehearsal-only", action="store_true", help="Run the keyboard demo using one guest"
+    )
     options = parser.parse_args()
     if options.origin:
         parsed = urlsplit(options.origin)
@@ -55,6 +58,9 @@ def main():
         if local:
             container = run(*compose, "ps", "-q", "app", capture=True).strip()
             network = ["--network", f"container:{container}"]
+        browser_args = []
+        if options.rehearsal_only:
+            browser_args = ["npm", "run", "test:browser", "--", "--grep", "keyboard demo rehearsal"]
         run(
             "docker",
             "run",
@@ -65,7 +71,10 @@ def main():
             f"{artifacts}:/artifacts",
             "-e",
             f"NOTES_ORIGIN={options.origin or 'http://127.0.0.1:8000'}",
+            "-e",
+            f"NOTES_REHEARSAL_ONLY={int(options.rehearsal_only)}",
             image,
+            *browser_args,
         )
         print(
             "PASS writing, organisation and guest checks; disposable account cleanup verified",

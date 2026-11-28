@@ -1,8 +1,8 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 
 const origin = process.env.NOTES_ORIGIN ?? 'http://127.0.0.1:8000'
 
-async function openDemo(page: Page) {
+async function openDemo(page: Page, keyboard = false) {
   let starts = 0
   page.on('request', request => {
     if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/auth/demo/') starts++
@@ -10,7 +10,9 @@ async function openDemo(page: Page) {
   await page.goto('/')
   await expect(page.getByText('Use fictional sample data only.')).toBeVisible()
   await expect(page.getByText(/expires in 24 hours/)).toBeVisible()
-  await page.getByRole('button', { name: 'Try demo', exact: true }).evaluate(button => {
+  const start = page.getByRole('button', { name: 'Try demo', exact: true })
+  if (keyboard) await activate(page, start)
+  else await start.evaluate(button => {
     const trigger = button as HTMLButtonElement
     trigger.click()
     trigger.click()
@@ -44,14 +46,167 @@ async function cleanUp(context: BrowserContext) {
   }
 }
 
+async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeVisible()
+  for (let step = 0; step < 45; step++) {
+    if (await target.evaluate(element => element === document.activeElement)) return
+    await page.keyboard.press('Tab')
+  }
+  await expect(target).toBeFocused()
+}
+
+async function activate(page: Page, target: Locator) {
+  await tabTo(page, target)
+  await page.keyboard.press('Enter')
+}
+
+let first: BrowserContext
+let a: Page
+test.describe.configure({ mode: 'serial' })
+
+test.beforeAll(async ({ browser }) => {
+  first = await browser.newContext({ baseURL: origin, viewport: { width: 1440, height: 900 } })
+  a = await first.newPage()
+})
+test.afterAll(async () => { if (first) await cleanUp(first) })
+
+test('keyboard demo rehearsal on desktop and mobile', async () => {
+  test.setTimeout(90000)
+  await openDemo(a, true)
+  const button = (name: string | RegExp) => a.getByRole('button', { name, exact: typeof name === 'string' })
+  const back = button(/Back to notes/)
+  const title = a.getByRole('textbox', { name: 'Note title' })
+  const body = a.getByRole('textbox', { name: 'Note body' })
+  const search = a.getByRole('searchbox', { name: 'Search notes' })
+  const workspace = a.getByRole('combobox', { name: 'Workspace view' })
+  const sampleTitle = 'Rehearsal notes for a weekend along the coast with a backup plan for the afternoon rain and a list of ideas for the next visit'
+  const sampleText = 'Shoreline rehearsal: bring a notebook and a flask.'
+
+  await activate(a, a.getByRole('link', { name: 'Skip to workspace' }))
+  await expect(a.getByRole('main')).toBeFocused()
+  await activate(a, a.getByRole('link', { name: 'Folders', exact: true }))
+  await activate(a, button('New folder'))
+  const folderName = a.getByRole('textbox', { name: 'Folder name' })
+  await expect(folderName).toBeFocused()
+  await a.keyboard.press('Escape')
+  await expect(button('New folder')).toBeFocused()
+  await a.keyboard.press('Enter')
+  await a.keyboard.insertText('Rainy day ideas')
+  await a.keyboard.press('Enter')
+  await expect(a.getByRole('combobox', { name: 'Folder', exact: true }).locator('option:checked')).toHaveText('Rainy day ideas')
+  await expect(a.getByRole('heading', { name: 'No notes in this folder' })).toBeVisible()
+  await a.screenshot({ path: '../artifacts/3c/empty-folder.png', fullPage: true })
+
+  await activate(a, a.getByRole('link', { name: 'All notes', exact: true }))
+  let releaseCreate!: () => void
+  const heldCreate = new Promise<void>(resolve => { releaseCreate = resolve })
+  await a.route('**/api/notes/', async route => {
+    if (route.request().method() === 'POST') await heldCreate
+    await route.continue()
+  })
+  try {
+    await activate(a, button('+ New note'))
+    await tabTo(a, search)
+  } finally {
+    releaseCreate()
+  }
+  await expect(title).toBeVisible()
+  await a.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(null))))
+  await expect(search).toBeFocused()
+  await a.unroute('**/api/notes/')
+  await activate(a, back)
+  await activate(a, button(/Untitled note/))
+  await expect(back).toBeFocused()
+  await a.keyboard.press('Tab')
+  await expect(title).toBeFocused()
+  await a.keyboard.press('ControlOrMeta+a')
+  await a.keyboard.insertText(sampleTitle)
+  await activate(a, button('Bold'))
+  await expect(body).toBeFocused()
+  await a.keyboard.insertText(sampleText)
+  await expect(body.locator('strong')).toHaveText(sampleText)
+  await activate(a, button('Link'))
+  await expect(a.getByRole('textbox', { name: 'Link URL' })).toBeFocused()
+  await a.keyboard.press('Escape')
+  await expect(button('Link')).toBeFocused()
+  await expect(a.getByTestId('save-status')).toHaveText('Saved')
+  const move = a.getByRole('combobox', { name: 'Move to folder' })
+  await tabTo(a, move)
+  await a.keyboard.press('ArrowDown')
+  await expect(move.locator('option:checked')).toHaveText('Ideas')
+  const url = a.url()
+  const noteId = new URL(url).searchParams.get('note')
+  const unfiled = await first.request.get('/api/notes/' + noteId + '/')
+  expect((await unfiled.json()).folder).toBeNull()
+  await activate(a, button('Move note'))
+  await expect(move).toBeEnabled()
+  await expect(button('Move note')).toBeDisabled()
+  await expect(button('Move note')).toBeFocused()
+  await a.reload()
+  await expect(body.locator('strong')).toHaveText(sampleText)
+  await expect(move.locator('option:checked')).toHaveText('Ideas')
+  await a.screenshot({ path: '../artifacts/3c/desktop.png', fullPage: true })
+  await activate(a, back)
+  await expect(a.getByRole('heading', { name: 'Your notes' })).toBeFocused()
+  await tabTo(a, search)
+  await a.keyboard.insertText('Shoreline rehearsal')
+  await expect(a.locator('.note-summaries strong')).toHaveText([sampleTitle])
+  await expect(a.getByRole('status').filter({ hasText: /^1 note$/ })).toBeVisible()
+
+  await a.setViewportSize({ width: 390, height: 844 })
+  await a.screenshot({ path: '../artifacts/3c/mobile.png', fullPage: true })
+  expect(await a.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  const note = button(/Rehearsal notes for a weekend/)
+  await activate(a, note)
+  await expect(back).toBeFocused()
+  await activate(a, button('Move to Trash'))
+  await expect(a.getByRole('heading', { name: 'Your notes' })).toBeFocused()
+  await tabTo(a, workspace)
+  await a.keyboard.press('End')
+  await expect(a.getByRole('heading', { name: 'Trash', exact: true })).toBeVisible()
+  await activate(a, note)
+  await expect(body).toHaveAttribute('aria-readonly', 'true')
+  await expect(a.getByRole('heading', { name: sampleTitle, exact: true })).toBeVisible()
+  await a.screenshot({ path: '../artifacts/3c/trash.png', fullPage: true })
+  await activate(a, button('Restore note'))
+  await expect(back).toBeFocused()
+  await expect(body.locator('strong')).toHaveText(sampleText)
+
+  await activate(a, button('Move to Trash'))
+  await tabTo(a, workspace)
+  await a.keyboard.press('End')
+  await expect(a.getByRole('heading', { name: 'Trash', exact: true })).toBeVisible()
+  await activate(a, note)
+  const remove = button('Delete permanently')
+  a.once('dialog', dialog => dialog.dismiss())
+  await activate(a, remove)
+  await expect(remove).toBeFocused()
+  a.once('dialog', dialog => dialog.accept())
+  await a.keyboard.press('Enter')
+  await expect(a.getByRole('heading', { name: 'Trashed notes' })).toBeFocused()
+  await expect(note).toHaveCount(0)
+
+  const finish = button('End demo')
+  await tabTo(a, finish)
+  a.once('dialog', dialog => process.env.NOTES_REHEARSAL_ONLY === '1' ? dialog.accept() : dialog.dismiss())
+  await a.keyboard.press('Enter')
+  if (process.env.NOTES_REHEARSAL_ONLY === '1') {
+    await expect(button('Try demo')).toBeVisible()
+    expect((await (await first.request.get('/api/auth/session/')).json()).authenticated).toBe(false)
+  } else {
+    await expect(finish).toBeFocused()
+    await a.setViewportSize({ width: 1440, height: 900 })
+  }
+})
+
 test('guest workspaces are isolated across reload, tab close and explicit end', async ({ browser }) => {
   test.setTimeout(90000)
-  const first = await browser.newContext({ baseURL: origin, viewport: { width: 1440, height: 900 } })
   const second = await browser.newContext({ baseURL: origin, viewport: { width: 390, height: 844 } })
   try {
-    let a = await first.newPage()
     const b = await second.newPage()
-    await openDemo(a)
+    const prior = await (await first.request.get('/api/auth/session/')).json()
+    if (prior.authenticated) await a.goto('/workspace/notes')
+    else await openDemo(a)
     await openDemo(b)
     const aSession = await (await first.request.get('/api/auth/session/')).json()
     const bSession = await (await second.request.get('/api/auth/session/')).json()
@@ -110,6 +265,6 @@ test('guest workspaces are isolated across reload, tab close and explicit end', 
     expect((await (await second.request.get('/api/auth/session/')).json()).user.username).toBe(bSession.user.username)
     await endDemo(b, second)
   } finally {
-    await Promise.all([cleanUp(first), cleanUp(second)])
+    await cleanUp(second)
   }
 })
