@@ -39,6 +39,7 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
   const [openedTarget, setOpenedTarget] = useState<string | null>(null)
   const [folderForm, setFolderForm] = useState<'create' | 'rename' | null>(null)
   const [name, setName] = useState('')
+  const [moveDestination, setMoveDestination] = useState<string>()
   useEffect(() => { const timer = setTimeout(() => setQuery(search), 250); return () => clearTimeout(timer) }, [search])
   useEffect(() => { setMessage(''); setAtQuota(false); setFolderForm(null) }, [location.key])
   const listing = useQuery({
@@ -50,9 +51,12 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
   const target = id ? (inTrash ? 'trash:' : 'active:') + id : null
   const selectedFolder = folders.data?.find(item => item.id === folder)
   const currentNote = controller.getSnapshot().note
+  const noteFolder = currentNote?.folder ?? ''
+  const destination = moveDestination ?? noteFolder
   const opened = id && openedTarget === target && currentNote?.id === id
   const active = opened && inTrash === Boolean(currentNote.trashed_at)
   const busy = locked || pending
+  useEffect(() => { setMoveDestination(undefined) }, [id, noteFolder])
 
   useEffect(() => {
     if (!target) {
@@ -86,8 +90,8 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
   }, [folderForm])
 
   const currentRoute = () => controller.owner === owner && route.current === location.key
-  function openPane(url: string, pane: 'editor' | 'list') {
-    focusRequest.current = { url, from: location.key, pane, trigger: document.activeElement }
+  function openPane(url: string, pane: 'editor' | 'list', trigger = document.activeElement) {
+    focusRequest.current = { url, from: location.key, pane, trigger }
     navigate(url)
   }
   const back = () => openPane(workspaceUrl(path, folder), 'list')
@@ -95,13 +99,14 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
   const cacheNote = (result: Envelope) => cache.setQueryData<Envelope>(['note', owner, result.note.id], previous =>
     previous && previous.note.version > result.note.version ? previous : result)
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: (trigger: Element | null) => Promise<void>) {
     if (busy) return
+    const trigger = document.activeElement
     setPending(true)
     setMessage('')
     setAtQuota(false)
     try {
-      await action()
+      await action(trigger)
     } catch (error) {
       if (currentRoute()) {
         if (error instanceof ApiError && error.status === 401) sessionLost()
@@ -121,13 +126,13 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
     return false
   }
 
-  async function create() {
+  async function create(trigger: Element | null) {
     if (!await flushOpenNote()) return
     const result = await createNote(selectedFolder?.id)
     if (controller.owner !== owner) return
     cacheNote(result)
     refreshLists()
-    if (currentRoute()) openPane(workspaceUrl(path, folder, result.note.id), 'editor')
+    if (currentRoute()) openPane(workspaceUrl(path, folder, result.note.id), 'editor', trigger)
   }
 
   async function reload() {
@@ -139,7 +144,7 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
     cacheNote(result)
   }
 
-  async function updateNote(action: Parameters<typeof changeNote>[2]) {
+  async function updateNote(action: Parameters<typeof changeNote>[2], trigger: Element | null) {
     if (!id) return
     const result = await controller.change(id, etag => changeNote(id, etag, action))
     if (result === undefined || controller.owner !== owner) return
@@ -151,23 +156,23 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
     else cache.removeQueries({ queryKey: detailKey, exact: true })
     refreshLists()
     if (!currentRoute()) return
-    if (action === 'trash' || action === 'delete') back()
-    else if (action === 'restore') openPane(workspaceUrl('/workspace/folders', result?.note.folder ?? 'none', id), 'editor')
+    if (action === 'trash' || action === 'delete') openPane(workspaceUrl(path, folder), 'list', trigger)
+    else if (action === 'restore') openPane(workspaceUrl('/workspace/folders', result?.note.folder ?? 'none', id), 'editor', trigger)
     else if (folder !== undefined) navigate(workspaceUrl(path, action.folder ?? 'none', id))
   }
 
-  async function submitFolder() {
+  async function submitFolder(trigger: Element | null) {
     if (folderForm === 'rename' && !selectedFolder) return
     const result = await saveFolder(name, folderForm === 'rename' ? selectedFolder?.id : undefined)
     if (controller.owner !== owner) return
     void cache.invalidateQueries({ queryKey: ['folders', owner] })
     if (currentRoute()) {
       setFolderForm(null)
-      openPane(workspaceUrl(path, result.id, folderForm === 'rename' ? id ?? undefined : undefined), 'list')
+      openPane(workspaceUrl(path, result.id, folderForm === 'rename' ? id ?? undefined : undefined), 'list', trigger)
     }
   }
 
-  async function removeFolder() {
+  async function removeFolder(trigger: Element | null) {
     if (!selectedFolder) return
     if (!await flushOpenNote()) return
     await deleteFolder(selectedFolder.id)
@@ -177,7 +182,7 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
     refreshLists()
     if (currentRoute()) {
       if (controller.getSnapshot().note?.folder === selectedFolder.id) controller.clear()
-      openPane(workspaceUrl(path, 'none'), 'list')
+      openPane(workspaceUrl(path, 'none'), 'list', trigger)
     }
   }
 
@@ -187,21 +192,20 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
   const folderError = folders.isError && <div role="alert"><p>Couldn't load folders.</p><button type="button" onClick={() => void folders.refetch()}>Retry folders</button></div>
   const noteActions = currentNote && <div className="workspace-actions">
     {currentNote.trashed_at ? <>
-      <button type="button" disabled={busy} onClick={() => void run(() => updateNote('restore'))}>Restore note</button>
+      <button type="button" disabled={busy} onClick={() => void run(trigger => updateNote('restore', trigger))}>Restore note</button>
       <button type="button" className="danger-button" disabled={busy} onClick={() => {
-        if (window.confirm('Permanently delete this note? It cannot be restored.')) void run(() => updateNote('delete'))
+        if (window.confirm('Permanently delete this note? It cannot be restored.')) void run(trigger => updateNote('delete', trigger))
       }}>Delete permanently</button>
     </> : <>
       {folderError}
-      <label>Move to folder<select disabled={busy || !folders.data} value={currentNote.folder ?? ''} onChange={event => {
-        const destination = event.target.value || null
-        void run(() => updateNote({ folder: destination }))
-      }}>
+      <label>Move to folder<select disabled={busy || !folders.data} value={destination} onChange={event => setMoveDestination(event.target.value)}>
         <option value="">No folder</option>
         {currentNote.folder && !folders.data?.some(item => item.id === currentNote.folder) && <option value={currentNote.folder}>Current folder</option>}
         {folders.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
-      <button type="button" disabled={busy} onClick={() => void run(() => updateNote('trash'))}>Move to Trash</button>
+      <button type="button" disabled={busy || !folders.data || destination === noteFolder}
+        onClick={() => void run(trigger => updateNote({ folder: destination || null }, trigger))}>Move note</button>
+      <button type="button" disabled={busy} onClick={() => void run(trigger => updateNote('trash', trigger))}>Move to Trash</button>
     </>}
     {!folderForm && feedback}
   </div>

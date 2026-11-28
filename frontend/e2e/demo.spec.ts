@@ -98,7 +98,23 @@ test('keyboard demo rehearsal on desktop and mobile', async () => {
   await a.screenshot({ path: '../artifacts/3c/empty-folder.png', fullPage: true })
 
   await activate(a, a.getByRole('link', { name: 'All notes', exact: true }))
-  await activate(a, button('+ New note'))
+  let releaseCreate!: () => void
+  const heldCreate = new Promise<void>(resolve => { releaseCreate = resolve })
+  await a.route('**/api/notes/', async route => {
+    if (route.request().method() === 'POST') await heldCreate
+    await route.continue()
+  })
+  try {
+    await activate(a, button('+ New note'))
+    await tabTo(a, search)
+  } finally {
+    releaseCreate()
+  }
+  await expect(title).toBeVisible()
+  await expect(search).toBeFocused()
+  await a.unroute('**/api/notes/')
+  await activate(a, back)
+  await activate(a, button(/Untitled note/))
   await expect(back).toBeFocused()
   await a.keyboard.press('Tab')
   await expect(title).toBeFocused()
@@ -115,12 +131,17 @@ test('keyboard demo rehearsal on desktop and mobile', async () => {
   await expect(a.getByTestId('save-status')).toHaveText('Saved')
   const move = a.getByRole('combobox', { name: 'Move to folder' })
   await tabTo(a, move)
-  await a.keyboard.press('End')
-  await expect(move.locator('option:checked')).toHaveText('Weekend plans')
+  await a.keyboard.press('ArrowDown')
+  await expect(move.locator('option:checked')).toHaveText('Ideas')
   const url = a.url()
+  const noteId = new URL(url).searchParams.get('note')
+  const unfiled = await first.request.get('/api/notes/' + noteId + '/')
+  expect((await unfiled.json()).folder).toBeNull()
+  await activate(a, button('Move note'))
+  await expect(button('Move note')).toBeDisabled()
   await a.reload()
   await expect(body.locator('strong')).toHaveText(sampleText)
-  await expect(move.locator('option:checked')).toHaveText('Weekend plans')
+  await expect(move.locator('option:checked')).toHaveText('Ideas')
   await a.screenshot({ path: '../artifacts/3c/desktop.png', fullPage: true })
   await activate(a, back)
   await expect(a.getByRole('heading', { name: 'Your notes' })).toBeFocused()

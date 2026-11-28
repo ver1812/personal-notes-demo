@@ -157,6 +157,8 @@ test('folder move and Trash flush edits, and restoring after folder deletion pre
   const body = page.getByRole('textbox', { name: 'Note body' })
   await body.fill('Saved before moving folders')
   await page.getByRole('combobox', { name: 'Move to folder', exact: true }).selectOption({ label: 'Travel archive' })
+  await page.getByRole('button', { name: 'Move note', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Move note', exact: true })).toBeDisabled()
   await expect(page.getByRole('combobox', { name: 'Move to folder', exact: true }).locator('option:checked')).toHaveText('Travel archive')
   await page.reload()
   await expect(body).toHaveText('Saved before moving folders')

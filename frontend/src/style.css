@@ -660,7 +660,8 @@ fieldset.toolbar { border: 0; border-bottom: 1px solid #e3e8ef; margin: 0; min-w
   outline: 2px solid #2967d8;
   outline-offset: 4px;
 }
-.app .eyebrow, .search-label, .count, .list-empty p, .editor-empty p,
+.app .eyebrow, .account-card .eyebrow, .search-label, .count, .list-empty p,
+.editor-empty > p:not(.eyebrow), .mobile-selector,
 .editor-footer, .page-footer, .page-footer span, .sidebar-footer p {
   color: #52637b;
 }
