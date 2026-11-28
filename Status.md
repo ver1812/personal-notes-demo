@@ -4,7 +4,13 @@ Updated: 24 November 2026. Verify live Git/CI state before new work.
 
 ## Current milestone
 
-**3B implementation, independent review and local/CI/hosted acceptance are complete. Do not start 3C without the owner's instruction.**
+**3C implementation, independent review and local/CI acceptance are complete. Hosted acceptance and PR closure are pending.**
+
+- [Issue #17](https://github.com/ver1812/personal-notes-demo/issues/17) and [PR #18](https://github.com/ver1812/personal-notes-demo/pull/18) track 3C on `codex/17-demo-polish`.
+- Reviewed candidate `b6a9040eec92746ed087e033026b442eb3d36021` passed [candidate PR CI](https://github.com/ver1812/personal-notes-demo/actions/runs/46179728299) and [push CI](https://github.com/ver1812/personal-notes-demo/actions/runs/46179722188). See [3C evidence](docs/verification/3c/README.md).
+- The owner was asked to deploy the specific candidate manually on Render Free and try the hosted demo. Run the focused hosted rehearsal, record review observations and close PR #18 before starting 4A.
+
+## Last accepted milestone — 3B
 
 - Repository: private `ver1812/personal-notes-demo`. Read [guidance](guidance.md) and the [implementation plan](plan/plan.md).
 - [PR #16](https://github.com/ver1812/personal-notes-demo/pull/16) carries 3B and closes [issue #15](https://github.com/ver1812/personal-notes-demo/issues/15). Verify live merge, issue closure and [main CI](https://github.com/ver1812/personal-notes-demo/actions) before starting 3C.
