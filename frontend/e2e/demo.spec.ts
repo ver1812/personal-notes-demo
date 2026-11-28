@@ -111,6 +111,7 @@ test('keyboard demo rehearsal on desktop and mobile', async () => {
     releaseCreate()
   }
   await expect(title).toBeVisible()
+  await a.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve(null))))
   await expect(search).toBeFocused()
   await a.unroute('**/api/notes/')
   await activate(a, back)
@@ -138,6 +139,7 @@ test('keyboard demo rehearsal on desktop and mobile', async () => {
   const unfiled = await first.request.get('/api/notes/' + noteId + '/')
   expect((await unfiled.json()).folder).toBeNull()
   await activate(a, button('Move note'))
+  await expect(move).toBeEnabled()
   await expect(button('Move note')).toBeDisabled()
   await a.reload()
   await expect(body.locator('strong')).toHaveText(sampleText)
