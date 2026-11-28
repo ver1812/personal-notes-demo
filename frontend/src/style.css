@@ -564,8 +564,10 @@ button { cursor: pointer; }
 .note-summaries button:hover { background: #f7f9fc; }
 .note-summaries button[aria-current] { background: #edf3ff; border-color: #c6d7f3; }
 .note-summaries strong, .note-summaries span { overflow-wrap: anywhere; }
+.note-summary-title { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
 .note-summaries strong { font-size: 14px; }
-.note-summaries span { font-size: 12px; color: #586b85; line-height: 1.6; max-height: 3.2em; overflow: hidden; }
+.note-summaries .favourite-indicator { color: #80570e; font-size: 14px; flex: none; }
+.note-summaries button > span:not(.note-summary-title) { font-size: 12px; color: #586b85; line-height: 1.6; max-height: 3.2em; overflow: hidden; }
 .note-summaries time { font-size: 11px; color: #586b85; }
 .live-editor { padding-bottom: 0; }
 .live-editor .editor-top { align-items: center; min-height: 32px; margin-bottom: 20px; letter-spacing: 0; }
@@ -630,6 +632,9 @@ fieldset.toolbar { border: 0; border-bottom: 1px solid #e3e8ef; margin: 0; min-w
   color: #344660;
 }
 .workspace-actions button:not(.danger-button):hover { background: #edf3ff; }
+.workspace-actions button.favourite-button[aria-pressed=true] { background: #fff3da; border-color: #d6ae62; color: #6f4b0b; }
+.favourite-button span { font-size: 1rem; }
+.favourite-pending { flex-basis: 100%; color: #52637b; font-size: .8125rem; }
 .workspace-actions button[aria-disabled=true] { opacity: .65; cursor: not-allowed; }
 .workspace-actions form, .workspace-actions .form-error { flex-basis: 100%; }
 .workspace-actions form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }

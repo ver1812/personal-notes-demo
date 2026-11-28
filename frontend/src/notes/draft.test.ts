@@ -4,7 +4,7 @@ import { copyText, DraftController, type Draft, type Envelope, type Save } from 
 
 const doc = (text = '') => ({ type: 'doc', content: [{ type: 'paragraph', ...(text ? { content: [{ type: 'text', text }] } : {}) }] })
 const draft = (title: string): Draft => ({ title, content: doc(title) })
-const result = (title = 'original', version = 1, id = 'a'): Envelope => ({ note: { ...draft(title), id, version, updated_at: '2026-11-17T00:00:00Z', trashed_at: null, folder: null }, etag: `"${id}:${version}"` })
+const result = (title = 'original', version = 1, id = 'a'): Envelope => ({ note: { ...draft(title), id, version, updated_at: '2026-11-17T00:00:00Z', trashed_at: null, folder: null, is_favourite: false }, etag: `"${id}:${version}"` })
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: (error: Error) => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no }); return { promise, resolve, reject } }
 function setup(save: Save = vi.fn().mockResolvedValue(result('edited', 2))) { const controller = new DraftController(save); controller.owner = 'alice'; controller.open(result()); return controller }
 
