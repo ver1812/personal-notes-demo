@@ -28,6 +28,8 @@ RUN uv sync --frozen
 USER notes
 
 FROM frontend AS browser-checks
+# Headless Chromium needs a UTF-8 locale to suggest Unicode download filenames.
+ENV LANG=C.UTF-8
 RUN node node_modules/playwright/cli.js install --with-deps --only-shell chromium
 CMD ["npm", "run", "test:browser"]
 

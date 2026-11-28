@@ -294,6 +294,7 @@ test('session loss pauses saving and offers draft copying before sign-in', async
   })
   await page.getByRole('textbox', { name: 'Note body' }).fill('Keep this text when the session ends')
   await expect(page.getByRole('heading', { name: 'Keep your draft' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Export as text' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Copy my text' }).click()
   await expect(page.getByLabel('My draft text')).toHaveValue(/Keep this text when the session ends/)
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeHidden()

@@ -111,5 +111,6 @@ export class DraftController {
 export function copyText(draft: Draft): string {
   const text = (node: JSONContent): string => node.type === 'text' ? node.text ?? '' : node.type === 'hardBreak' ? '\n' :
     (node.content ?? []).map(text).join('') + (['paragraph', 'heading', 'listItem'].includes(node.type ?? '') ? '\n' : '')
-  return `${draft.title}\n\n${text(draft.content).trimEnd()}`
+  const body = text(draft.content).trimEnd()
+  return body ? `${draft.title}\n\n${body}` : draft.title
 }
