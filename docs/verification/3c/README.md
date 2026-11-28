@@ -53,6 +53,14 @@ locally, including confirmation and guest cleanup.
 
 ## Hosted and owner rehearsal
 
-The owner was invited on 28 November 2026 to try creating, filing, trashing and
-restoring a sample note on the hosted demo and report browser/device and any
-friction. Hosted verification is awaiting the candidate deployment.
+On 28 November 2026 the owner confirmed the manual deployment and reported
+that the demo looked OK after being invited to create, file, trash and restore
+a sample note. That was the owner feedback for this increment.
+
+- The hosted shell served `index--F3eKrMg.js` and `index-DLguOtkq.css`, matching the
+  reviewed candidate. The real HTTPS health, routes, redirects and security
+  headers passed `python3 scripts/hosted_check.py`.
+- The focused Chromium rehearsal passed on actual HTTPS in 18.4 seconds. It
+  exercised the 1440×900 and 390×844 keyboard journey, focus and save behavior,
+  and confirmed End demo for its single disposable guest. The hosted command
+  was `python3 scripts/writing_check.py --rehearsal-only https://personal-notes-demo.onrender.com`.

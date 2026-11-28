@@ -156,7 +156,7 @@ Evidence: [3C rehearsals and screenshots](../docs/verification/3c/README.md) and
 - [x] Rehearse the opening demo journey on a 1440×900 desktop and 390×844 mobile viewport. Inspect the assembled interface, including realistic long titles, empty folders, Trash, full quota and failed save. Adjust spacing, wrapping and control placement.
 - [x] Navigate the whole journey by keyboard, including toolbar, dialogs and focus return after deletion. Check labels, contrast, touch targets and status announcements. Ensure the mobile Back action honours pending saves.
 - [x] Keep Chromium CI for the critical account/writing and guest/organisation journeys. Do a manual smoke test in a second browser or on an actual phone; record which device/browser was used. Do not duplicate backend permission permutations in browser tests.
-- [ ] **Exit check:** ask the owner to try the hosted demo; record observations and fix blocking UX problems. Capture sample-data screenshots that also explain the project when hosting is asleep.
+- [x] **Exit check:** ask the owner to try the hosted demo; record observations and fix blocking UX problems. Capture sample-data screenshots that also explain the project when hosting is asleep.
 
 ### 4A — Review security and collect evidence
 
