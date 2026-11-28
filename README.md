@@ -1,8 +1,8 @@
 # Personal Notes Demo
 
-A security-focused notes app for a portfolio walkthrough, rebuilt in November 2026 from an earlier hobby project. Write formatted notes, search titles and body text, organise notes in folders, and restore notes from Trash. A temporary demo workspace opens without registration. A fictional account lets you return later.
+A security-focused notes app for a portfolio walkthrough, rebuilt in November 2026 from an earlier hobby project. Write formatted notes, search titles and body text, organise notes in folders, mark favourites, download individual notes as text, and restore notes from Trash. A temporary demo workspace opens without registration. A fictional account lets you return later.
 
-[Open the demo](https://personal-notes-demo.onrender.com) · [Security assessment](docs/verification/4a/README.md) · [Threat model](docs/verification/4a/threat-model.md)
+[Open the demo](https://personal-notes-demo.onrender.com) · [v0.2.0 walkthrough and deployment](docs/deployment/v0.2.0.md) · [Security assessment](docs/verification/4a/README.md) · [Threat model](docs/verification/4a/threat-model.md)
 
 Select **Try demo**, create and format a note, file it with **Move note**, reload, then search for a word from the note body. Trash and restore the note, then select **End demo** to delete the temporary workspace. Use fictional data only. The free Render service sleeps when idle, so the first visit can take about a minute.
 
