@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
+import { expectExport } from './download'
 
 const origin = process.env.NOTES_ORIGIN ?? 'http://127.0.0.1:8000'
 
@@ -238,11 +239,22 @@ test('guest workspaces are isolated across reload, tab close and explicit end', 
     await expect(a.getByRole('button', { name: 'End demo' })).toBeVisible()
     const notePath = '**/api/notes/' + id + '/'
     await a.route(notePath, route => route.request().method() === 'PATCH' ? route.abort('failed') : route.continue())
-    await a.getByRole('textbox', { name: 'Note body' }).fill('Keep this text until the demo can end')
+    const draftTitle = '  Café/海: 🐚.  '
+    await a.getByRole('textbox', { name: 'Note title' }).fill(draftTitle)
+    const draftBody = a.getByRole('textbox', { name: 'Note body' })
+    await draftBody.fill('Tide at dawn 🐚')
+    await draftBody.press('ControlOrMeta+a')
+    await a.getByRole('button', { name: 'Bold', exact: true }).click()
+    await expect(draftBody.locator('strong')).toHaveText('Tide at dawn 🐚')
+    await draftBody.press('End')
+    await draftBody.press('Enter')
+    await a.keyboard.insertText('海の近く')
     a.once('dialog', dialog => dialog.accept())
     await a.getByRole('button', { name: 'End demo' }).click()
     const leavePrompt = a.getByRole('alert', { name: 'Unsaved changes' })
     await expect(leavePrompt).toBeVisible()
+    await expectExport(a, 'Café_海_ 🐚.txt', draftTitle + '\n\nTide at dawn 🐚\n海の近く', "Couldn't save")
+    await expect(draftBody.locator('strong').first()).toHaveText('Tide at dawn 🐚')
     await a.unroute(notePath)
     await a.getByRole('button', { name: 'Retry save', exact: true }).click()
     await expect(a.getByTestId('save-status')).toHaveText('Saved')
