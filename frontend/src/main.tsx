@@ -128,10 +128,11 @@ function App() {
   const section = views.find(([key]) => location.pathname === `/workspace/${key}`)?.[0] ?? 'notes'
   const view = views.find(([key]) => key === section)![1]
   return <div className="app">
+    <a className="skip-link" href="#workspace-main">Skip to workspace</a>
     <header className="topbar"><Link className="brand" to="/workspace/notes"><span className="mark">n.</span>Personal Notes</Link><button className="signout-button" disabled={leaving} onClick={() => void signout()}>{guest ? 'End demo' : 'Sign out'}</button></header>
     <aside className="sidebar"><p className="eyebrow">YOUR WORKSPACE</p><nav aria-label="Workspace">{workspaceViews.map(([key, label]) => <NavLink key={key} to={`/workspace/${key}`}><span>{label}</span></NavLink>)}</nav>
       <div className="sidebar-footer"><span className="small-mark">n.</span><p>A little space<br />for your thoughts.</p></div></aside>
-    <main key={session.user?.username}><div className="heading"><div><p className="eyebrow">PERSONAL NOTES / WORKSPACE</p><h1>{view}</h1></div><span className="preview-badge">Private workspace</span></div>
+    <main id="workspace-main" tabIndex={-1} key={session.user?.username}><div className="heading"><div><p className="eyebrow">PERSONAL NOTES / WORKSPACE</p><h1>{view}</h1></div><span className="preview-badge">Private workspace</span></div>
       <div className="notice"><span className="notice-icon" aria-hidden="true">i</span>{guest ?
         <p><strong>Temporary demo workspace.</strong> Use fictional sample data only. Expires <time dateTime={session.user!.expires_at}>{new Date(session.user!.expires_at).toLocaleString()}</time>. End demo deletes this workspace.</p> :
         <p><strong>Welcome, {session.user?.username}.</strong> Your notes save automatically. Use fictional sample data only.</p>}</div>

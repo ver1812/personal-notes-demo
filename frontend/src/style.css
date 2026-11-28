@@ -633,3 +633,46 @@ fieldset.toolbar { border: 0; border-bottom: 1px solid #e3e8ef; margin: 0; min-w
 .workspace-actions form, .workspace-actions .form-error { flex-basis: 100%; }
 .workspace-actions form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
 .form-error a { text-decoration: underline; }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip-link {
+  position: fixed;
+  inset-block-start: .75rem;
+  inset-inline-start: .75rem;
+  z-index: 2;
+  transform: translateY(-200%);
+  padding: .65rem .9rem;
+  border-radius: 6px;
+  background: #245ac1;
+  color: white;
+}
+.skip-link:focus { transform: none; }
+#workspace-main:focus-visible, #list-heading:focus-visible {
+  outline: 2px solid #2967d8;
+  outline-offset: 4px;
+}
+.app .eyebrow, .search-label, .count, .list-empty p, .editor-empty p,
+.editor-footer, .page-footer, .page-footer span, .sidebar-footer p {
+  color: #52637b;
+}
+.search-label input::placeholder { color: #52637b; opacity: 1; }
+.title-label, .link-form { min-width: 0; }
+.note-title, .link-form input { min-width: 0; width: 100%; }
+.link-form input, .back-to-list, .signout-button, .new-note,
+.toolbar button, .link-form button, .save-problem button, .leave-guard button,
+.copy-draft button { min-height: 44px; }
+.workspace-actions select { width: 100%; }
+.workspace-actions > label, .workspace-actions form > label { flex: 1 1 10rem; }
+@media (max-width: 500px) {
+  .search-label input, .workspace-actions input, .workspace-actions select,
+  .mobile-selector select, .link-form input { font-size: 16px; }
+}

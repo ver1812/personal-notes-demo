@@ -144,4 +144,5 @@ jobs:
             artifacts/2b/*.png
             artifacts/3a/*.png
             artifacts/3b/*.png
+            artifacts/3c/*.png
           retention-days: 14
