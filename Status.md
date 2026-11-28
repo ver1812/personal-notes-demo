@@ -4,12 +4,11 @@ Updated: 28 November 2026. Verify live Git/CI state before new work.
 
 ## Current milestone
 
-**4A security assessment and independent review are complete. 4B is the next increment and owns the release deployment and tag.**
+**4B is complete. Personal Notes v0.1.0 was released on 28 November 2026. The repository is private at the owner's direction.**
 
-- Repository: private `ver1812/personal-notes-demo`. Read [guidance](guidance.md) and the [implementation plan](plan/plan.md).
-- [PR #20](https://github.com/ver1812/personal-notes-demo/pull/20) carries 4A and closes [issue #19](https://github.com/ver1812/personal-notes-demo/issues/19). Verify the merge, issue closure and [main CI](https://github.com/ver1812/personal-notes-demo/actions) before starting 4B.
-- Reviewed application candidate `9c33b20940446bb3cddacf55143bb230a066a7a4` passed [PR CI](https://github.com/ver1812/personal-notes-demo/actions/runs/46183303458) and [push CI](https://github.com/ver1812/personal-notes-demo/actions/runs/46183208923). Record the exact release SHA and verify the deployed build in 4B.
-- [4A assessment](docs/verification/4a/README.md), [threat model](docs/verification/4a/threat-model.md) and [independent review](docs/verification/4a/review.md).
+- Repository: `ver1812/personal-notes-demo`. Read [guidance](guidance.md) and the [implementation plan](plan/plan.md).
+- [PR #22](https://github.com/ver1812/personal-notes-demo/pull/22) carries the 4B handoff and closes [issue #21](https://github.com/ver1812/personal-notes-demo/issues/21).
+- The [v0.1.0 release](https://github.com/ver1812/personal-notes-demo/releases/tag/v0.1.0) tags deployed commit `181a47764de2d3e343a23f4fd98a5220cc87361d`. See the [4B verification and walkthrough](docs/verification/4b/README.md), [4A assessment](docs/verification/4a/README.md), [threat model](docs/verification/4a/threat-model.md) and [independent review](docs/verification/4a/review.md).
 - [3C checks and screenshots](docs/verification/3c/README.md), [3C independent review](docs/verification/3c/review.md), [3B evidence](docs/verification/3b/README.md) and [3A evidence](docs/verification/3a/README.md).
 
 ## What 3C verified
@@ -20,7 +19,7 @@ Updated: 28 November 2026. Verify live Git/CI state before new work.
 
 ## Hosted state and limitations
 
-- The [live demo](https://personal-notes-demo.onrender.com) serves the reviewed 3C assets from `b6a9040eec92746ed087e033026b442eb3d36021` on the established Render Free service and Neon PostgreSQL 17 database. HTTPS checks, disposable guest cleanup and the 4A hosted cookie check passed.
+- The [live demo](https://personal-notes-demo.onrender.com) serves the 4B candidate on the existing Render Free service and Neon PostgreSQL 17 database. Hosted HTTPS, note persistence and account cleanup passed.
 - Brotli-capable Chromium received strong ETags. Identity/gzip-only clients can receive proxy-weakened tags and cannot save with those weak tags. Preserve strict If-Match handling.
 - Drafts stay in memory and can be lost in a browser crash. The [2B evidence](docs/verification/2b/README.md) records the earlier development-only advisory and scoped audit classifier.
 
@@ -30,10 +29,6 @@ Run `docker compose up --build --wait` and open <http://localhost:8000>. Select 
 
 Run `python3 scripts/writing_check.py` for the isolated browser suite. Use `--rehearsal-only` to run the keyboard journey with one disposable guest. Passing the HTTPS origin uses normal application admissions and is intended for a new deployment.
 
-## Resume rules and remaining increments
+## Resume rules
 
-“Start <ID>” authorizes only that increment and its established issue → branch → implementation → verification → independent review → evidence → merge/issue closure/branch cleanup workflow. Verify the predecessor PR is merged first. Create a new issue and `codex/` branch from updated main, or resume existing work. Keep the repository private and hosting Free. Leave quota, billing and access settings as configured.
-
-| Increment | Deliverable |
-| --- | --- |
-| 4B | Final deployment, reviewer handoff and v0.1.0 release |
+Verify the latest Git and CI state before opening a follow-up issue. Create a new `codex/` branch from updated main. Keep the repository private and hosting Free unless the owner asks to change them. Leave quota, billing and access settings as configured.
