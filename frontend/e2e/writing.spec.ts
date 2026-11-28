@@ -194,7 +194,8 @@ test('folder move and Trash flush edits, and restoring after folder deletion pre
   await page.getByRole('button', { name: /A fictional trip/ }).click()
   await expect(body).toHaveAttribute('contenteditable', 'false')
   await expect(body.locator('strong')).toHaveText('Original northern lantern')
-  await expect(page.getByLabel('Note title')).toHaveAttribute('readonly', '')
+  await expect(page.getByRole('heading', { name: 'A fictional trip', exact: true })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Note title' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Bold', exact: true })).toHaveCount(0)
   await page.screenshot({ path: '../artifacts/3a/desktop.png', fullPage: true })
   const detailPath = '/api/notes/' + new URL(noteUrl).searchParams.get('note') + '/'

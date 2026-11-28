@@ -166,6 +166,7 @@ test('keyboard demo rehearsal on desktop and mobile', async () => {
   await expect(a.getByRole('heading', { name: 'Trash', exact: true })).toBeVisible()
   await activate(a, note)
   await expect(body).toHaveAttribute('aria-readonly', 'true')
+  await expect(a.getByRole('heading', { name: sampleTitle, exact: true })).toBeVisible()
   await a.screenshot({ path: '../artifacts/3c/trash.png', fullPage: true })
   await activate(a, button('Restore note'))
   await expect(back).toBeFocused()

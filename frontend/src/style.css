@@ -661,7 +661,7 @@ fieldset.toolbar { border: 0; border-bottom: 1px solid #e3e8ef; margin: 0; min-w
   outline: 2px solid #2967d8;
   outline-offset: 4px;
 }
-.app .eyebrow, .account-card .eyebrow, .search-label, .count, .list-empty p,
+.app .eyebrow, .account-card .eyebrow, .search-label, .count, .list-empty h3, .list-empty p,
 .editor-empty > p:not(.eyebrow), .mobile-selector,
 .editor-footer, .page-footer, .page-footer span, .sidebar-footer p {
   color: #52637b;
@@ -669,6 +669,9 @@ fieldset.toolbar { border: 0; border-bottom: 1px solid #e3e8ef; margin: 0; min-w
 .search-label input::placeholder { color: #52637b; opacity: 1; }
 .title-label, .link-form { min-width: 0; }
 .note-title, .link-form input { min-width: 0; width: 100%; }
+.note-title:not(:focus) { text-overflow: ellipsis; }
+.saved-title { margin: 0; overflow-wrap: anywhere; }
+.save-problem > p:first-child { margin-top: 0; }
 .link-form input, .back-to-list, .signout-button, .new-note,
 .toolbar button, .link-form button, .save-problem button, .leave-guard button,
 .copy-draft button { min-height: 44px; }

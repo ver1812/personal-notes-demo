@@ -71,13 +71,14 @@ export function NoteEditor({ controller, reload, back, backRef, locked, actions 
   return <section className="editor live-editor" aria-label="Note editor">
     <div className="editor-top"><button type="button" className="back-to-list" ref={backRef} onClick={back}>← Back to notes</button>
       <output aria-live="polite" data-testid="save-status" className={`save-status ${state.status}`}>{readOnly ? 'In Trash' : labels[state.status]}</output></div>
-    {state.status === 'error' && <div role="alert" className="save-problem"><strong>Couldn't save.</strong> {state.message}
+    {state.status === 'error' && <div role="alert" className="save-problem"><p><strong>Couldn't save.</strong> {state.message}</p>
       <button type="button" onClick={() => void controller.flush()}>Retry save</button><CopyDraft draft={draft} /></div>}
     {state.status === 'conflict' && <div role="alert" className="save-problem"><strong>Save conflict.</strong> {state.message}
       <p>Automatic saving is paused. Copy your text, or reload the saved version after confirming discard.</p>
       <CopyDraft draft={draft} /><button type="button" onClick={reload}>Reload saved version</button></div>}
-    <label className="title-label">Title<input aria-label="Note title" className="note-title" maxLength={200} value={draft.title} disabled={locked} readOnly={readOnly}
-      onChange={event => controller.edit({ ...controller.getSnapshot().draft!, title: event.target.value })} /></label>
+    {readOnly ? <div className="title-label">Title<h2 className="note-title saved-title">{draft.title}</h2></div> :
+      <label className="title-label">Title<input aria-label="Note title" className="note-title" maxLength={200} value={draft.title} disabled={locked}
+        onChange={event => controller.edit({ ...controller.getSnapshot().draft!, title: event.target.value })} /></label>}
     {actions}
     {!readOnly && <fieldset className="toolbar" aria-label="Formatting" disabled={locked}>
       {tools.map(([label, type, action]) => <button key={type} type="button" aria-label={label}
