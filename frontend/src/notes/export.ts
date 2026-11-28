@@ -2,9 +2,20 @@ import { copyText, type Draft } from './draft'
 
 const deviceName = /^(?:CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])$/i
 const maxStemLength = 80
+const textExtension = '.txt'
+const maxStemBytes = 255 - textExtension.length
+const utf8 = new TextEncoder()
 
 function trimStem(stem: string) {
-  return [...stem].slice(0, maxStemLength).join('').replace(/[. ]+$/, '')
+  const codePoints = [...stem].slice(0, maxStemLength)
+  let bytes = 0
+  let end = 0
+  for (const codePoint of codePoints) {
+    bytes += utf8.encode(codePoint).length
+    if (bytes > maxStemBytes) break
+    end++
+  }
+  return codePoints.slice(0, end).join('').replace(/[. ]+$/, '')
 }
 
 export function textFilename(title: string) {
@@ -12,7 +23,7 @@ export function textFilename(title: string) {
   if (!stem) return 'Untitled note.txt'
   // Windows also reserves these device names when followed by an extension.
   const base = stem.split('.', 1)[0].trimEnd()
-  return `${deviceName.test(base) ? trimStem(`_${stem}`) : stem}.txt`
+  return `${deviceName.test(base) ? trimStem(`_${stem}`) : stem}${textExtension}`
 }
 
 export function downloadNote(draft: Draft) {

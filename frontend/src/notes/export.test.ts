@@ -11,7 +11,9 @@ describe('text filenames', () => {
     ['LPT¹.backup', '_LPT¹.backup.txt'],
     ['NUL .archive.txt', '_NUL .archive.txt.txt'],
     ['COM10', 'COM10.txt'],
-    ['🐚'.repeat(81), '🐚'.repeat(80) + '.txt'],
+    ['海'.repeat(81), '海'.repeat(80) + '.txt'],
+    ['🐚'.repeat(81), '🐚'.repeat(62) + '.txt'],
+    ['CON.' + '🐚'.repeat(61) + 'abc', '_CON.' + '🐚'.repeat(61) + 'ab.txt'],
     ['a'.repeat(79) + '.b', 'a'.repeat(79) + '.txt'],
     ['CON.' + 'a'.repeat(80), '_CON.' + 'a'.repeat(75) + '.txt'],
   ])('makes a safe filename from %j', (title, expected) => {
