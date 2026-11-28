@@ -73,7 +73,12 @@ def folder_uuid(value):
 
 
 def note_data(request, owner):
-    value = body(request, {"title", "content", "folder"})
+    allowed = {"title", "content", "folder"}
+    if request.method == "PATCH":
+        allowed.add("is_favourite")
+    value = body(request, allowed)
+    if "is_favourite" in value and not isinstance(value["is_favourite"], bool):
+        raise ValidationError({"is_favourite": "Use true or false."})
     if "folder" in value:
         folder = value.pop("folder")
         value["folder_id"] = None if folder is None else folder_uuid(folder)
@@ -100,6 +105,7 @@ def serialize(note, full=False):
         "id": str(note.pk),
         "title": note.title or "Untitled note",
         "folder": str(note.folder_id) if note.folder_id else None,
+        "is_favourite": note.is_favourite,
         "version": note.version,
         "created_at": note.created_at.isoformat(),
         "updated_at": note.updated_at.isoformat(),
@@ -149,9 +155,11 @@ def collection(request, owner):
         query.encode("utf-8")
     except UnicodeEncodeError as exc:
         raise ValidationError({"q": "Use valid Unicode text."}) from exc
-    if view not in {"active", "trash"}:
-        raise ValidationError({"view": "Choose active or trash."})
-    notes = Note.objects.filter(owner=owner, trashed_at__isnull=view == "active")
+    if view not in {"active", "favourites", "trash"}:
+        raise ValidationError({"view": "Choose active, favourites or trash."})
+    notes = Note.objects.filter(owner=owner, trashed_at__isnull=view != "trash")
+    if view == "favourites":
+        notes = notes.filter(is_favourite=True)
     folder = request.GET.get("folder")
     if folder == "none":
         notes = notes.filter(folder__isnull=True)

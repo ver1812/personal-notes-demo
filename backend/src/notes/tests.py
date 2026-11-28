@@ -6,7 +6,8 @@ from unittest.mock import patch
 
 from accounts.models import User
 from accounts.session_access import locked_user
-from django.db import close_old_connections
+from django.db import close_old_connections, connection
+from django.db.migrations.executor import MigrationExecutor
 from django.test import Client, TestCase, TransactionTestCase
 from django.utils import timezone
 
@@ -81,6 +82,7 @@ class NoteTests(TestCase):
         self.assertEqual(value["title"], "Untitled note")
         self.assertEqual(value["version"], 1)
         self.assertIsNone(value["folder"])
+        self.assertIs(value["is_favourite"], False)
         self.assertEqual(response["ETag"], f'"{value["id"]}:1"')
         self.assertEqual(response["Cache-Control"], "no-store, no-transform")
         fetched = self.a.get(f"{URL}{value['id']}/")
@@ -89,12 +91,92 @@ class NoteTests(TestCase):
         self.assertEqual(fetched["Cache-Control"], "no-store, no-transform")
         summary = self.a.get(URL).json()["notes"][0]
         self.assertEqual(summary["preview"], "")
+        self.assertIs(summary["is_favourite"], False)
         self.assertNotIn("content", summary)
         self.assertNotIn("plain_text", summary)
         changed = update(self.a, value["id"], {"title": ""}, response["ETag"])
         self.assertEqual(changed.json()["title"], "Untitled note")
         self.assertEqual(changed.json()["content"], EMPTY_DOCUMENT)
         self.assertEqual(Note.objects.get().title, "")
+
+    def test_favourite_patch_validates_boolean_and_current_revision(self):
+        folder = create_folder(self.a, "Travel").json()["id"]
+        original = create(
+            self.a, {"title": "Lake", "content": document("Lantern"), "folder": folder}
+        )
+        note_id, tag = original.json()["id"], original["ETag"]
+        self.assertEqual(create(self.a, {"is_favourite": True}).status_code, 400)
+        self.assertEqual(update(self.b, note_id, {"is_favourite": True}, tag).status_code, 404)
+        self.assertEqual(update(self.a, note_id, {"is_favourite": True}).status_code, 428)
+        secured = authenticated_client(self.alice, csrf=True)
+        self.assertEqual(update(secured, note_id, {"is_favourite": True}, tag).status_code, 403)
+        for invalid in [None, 0, 1, "true", [], {}]:
+            with self.subTest(invalid=invalid):
+                rejected = update(self.a, note_id, {"is_favourite": invalid}, tag)
+                self.assertEqual(rejected.status_code, 400)
+                self.assertIn("is_favourite", rejected.json()["fields"])
+        starred = update(self.a, note_id, {"is_favourite": True}, tag)
+        self.assertEqual(starred.status_code, 200)
+        self.assertEqual(starred["ETag"], f'"{note_id}:2"')
+        self.assertIs(starred.json()["is_favourite"], True)
+        self.assertGreater(starred.json()["updated_at"], original.json()["updated_at"])
+        for field in ["title", "content", "folder", "created_at"]:
+            self.assertEqual(starred.json()[field], original.json()[field])
+        self.assertEqual(update(self.a, note_id, {"is_favourite": False}, tag).status_code, 412)
+        self.assertEqual(self.a.get(f"{URL}{note_id}/").json(), starred.json())
+        unstarred = update(self.a, note_id, {"is_favourite": False}, starred["ETag"])
+        self.assertEqual(unstarred.status_code, 200)
+        self.assertEqual(unstarred["ETag"], f'"{note_id}:3"')
+        self.assertIs(unstarred.json()["is_favourite"], False)
+        self.assertEqual(self.a.get(URL + "?view=favourites").json()["notes"], [])
+
+    def test_favourites_list_composes_owner_search_folder_order_and_lifecycle(self):
+        folder = create_folder(self.a, "Travel").json()["id"]
+        foreign_folder = create_folder(self.b, "Private").json()["id"]
+        lake = create(self.a, {"title": "Lakeside", "folder": folder})
+        lake_id = lake.json()["id"]
+        lake = update(self.a, lake_id, {"is_favourite": True}, lake["ETag"])
+        hill = create(self.a, {"title": "Hill", "content": document("Northern lantern")})
+        hill_id = hill.json()["id"]
+        update(self.a, hill_id, {"is_favourite": True}, hill["ETag"])
+        create(self.a, {"title": "Another lake", "folder": folder})
+        other = create(self.b, {"title": "Lakeside", "folder": foreign_folder})
+        update(self.b, other.json()["id"], {"is_favourite": True}, other["ETag"])
+
+        def favourites(**filters):
+            response = self.a.get(URL, data={"view": "favourites", **filters})
+            self.assertEqual(response.status_code, 200)
+            summaries = response.json()["notes"]
+            for summary in summaries:
+                self.assertIs(summary["is_favourite"], True)
+                self.assertNotIn("content", summary)
+            return [summary["id"] for summary in summaries]
+
+        self.assertEqual(favourites(), [hill_id, lake_id])
+        self.assertEqual(favourites(q="LAKE"), [lake_id])
+        self.assertEqual(favourites(q="lantern"), [hill_id])
+        self.assertEqual(favourites(q="lake", folder=folder), [lake_id])
+        self.assertEqual(favourites(q="lake", folder="none"), [])
+        self.assertEqual(favourites(folder="none"), [hill_id])
+        self.assertEqual(
+            self.a.get(URL, data={"view": "favourites", "folder": foreign_folder}).status_code, 404
+        )
+        self.assertIn(lake_id, [note["id"] for note in self.a.get(URL).json()["notes"]])
+        self.assertIn(
+            lake_id, [note["id"] for note in self.a.get(URL, {"folder": folder}).json()["notes"]]
+        )
+        moved = update(self.a, lake_id, {"folder": None}, lake["ETag"])
+        self.assertIs(moved.json()["is_favourite"], True)
+        self.assertEqual(favourites(folder=folder), [])
+        self.assertEqual(favourites(folder="none"), [lake_id, hill_id])
+        trashed = lifecycle(self.a, lake_id, "trash", moved["ETag"])
+        self.assertIs(trashed.json()["is_favourite"], True)
+        self.assertEqual(favourites(), [hill_id])
+        trash_summary = self.a.get(URL, {"view": "trash"}).json()["notes"][0]
+        self.assertIs(trash_summary["is_favourite"], True)
+        restored = lifecycle(self.a, lake_id, "restore", trashed["ETag"])
+        self.assertIs(restored.json()["is_favourite"], True)
+        self.assertEqual(favourites(), [lake_id, hill_id])
 
     def test_search_is_owner_scoped_title_or_body_and_lists_omit_bodies(self):
         one = create(self.a, {"title": "Mountain", "content": document("x" * 200)}).json()
@@ -431,3 +513,39 @@ class NoteRaceTests(TransactionTestCase):
         note = Note.objects.get()
         self.assertEqual(note.version, 2)
         self.assertIn(note.title, {"Writer 1", "Writer 2"})
+
+
+class NoteFavouriteMigrationTests(TransactionTestCase):
+    def test_existing_note_migrates_to_unstarred(self):
+        previous = [("notes", "0002_folder_note_folder")]
+        executor = MigrationExecutor(connection)
+        self.addCleanup(
+            lambda: MigrationExecutor(connection).migrate(executor.loader.graph.leaf_nodes())
+        )
+        executor.migrate(previous)
+        apps = executor.loader.project_state(previous).apps
+        owner = apps.get_model("accounts", "User").objects.create(
+            username="existing_owner", expires_at=timezone.now() + timedelta(days=1)
+        )
+        folder = apps.get_model("notes", "Folder").objects.create(owner=owner, name="Travel")
+        existing = apps.get_model("notes", "Note").objects.create(
+            owner=owner,
+            folder=folder,
+            title="Before favourites",
+            content=document("Existing text"),
+            plain_text="Existing text",
+            version=4,
+        )
+        MigrationExecutor(connection).migrate([("notes", "0003_note_is_favourite")])
+        migrated = Note.objects.get(pk=existing.pk)
+        self.assertIs(migrated.is_favourite, False)
+        for field in [
+            "owner_id",
+            "folder_id",
+            "title",
+            "content",
+            "plain_text",
+            "version",
+            "updated_at",
+        ]:
+            self.assertEqual(getattr(migrated, field), getattr(existing, field))
