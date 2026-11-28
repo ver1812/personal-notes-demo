@@ -4,11 +4,12 @@ Updated: 28 November 2026. Verify live Git/CI state before new work.
 
 ## Current milestone
 
-**3C interface polish, independent review, local/CI and hosted acceptance, and the owner trial are complete. Do not start 4A without the owner's instruction.**
+**4A security assessment and independent review are complete. 4B is the next increment and owns the release deployment and tag.**
 
 - Repository: private `ver1812/personal-notes-demo`. Read [guidance](guidance.md) and the [implementation plan](plan/plan.md).
-- [PR #18](https://github.com/ver1812/personal-notes-demo/pull/18) carries 3C and closes [issue #17](https://github.com/ver1812/personal-notes-demo/issues/17). Verify live merge, issue closure and [main CI](https://github.com/ver1812/personal-notes-demo/actions) before starting 4A.
-- Application candidate `b6a9040eec92746ed087e033026b442eb3d36021` passed [PR CI](https://github.com/ver1812/personal-notes-demo/actions/runs/46179728299), [push CI](https://github.com/ver1812/personal-notes-demo/actions/runs/46179722188) and SonarCloud. Documentation-only closeout needs no redeploy.
+- [PR #20](https://github.com/ver1812/personal-notes-demo/pull/20) carries 4A and closes [issue #19](https://github.com/ver1812/personal-notes-demo/issues/19). Verify the merge, issue closure and [main CI](https://github.com/ver1812/personal-notes-demo/actions) before starting 4B.
+- Reviewed application candidate `9c33b20940446bb3cddacf55143bb230a066a7a4` passed [PR CI](https://github.com/ver1812/personal-notes-demo/actions/runs/46183303458) and [push CI](https://github.com/ver1812/personal-notes-demo/actions/runs/46183208923). Record the exact release SHA and verify the deployed build in 4B.
+- [4A assessment](docs/verification/4a/README.md), [threat model](docs/verification/4a/threat-model.md) and [independent review](docs/verification/4a/review.md).
 - [3C checks and screenshots](docs/verification/3c/README.md), [3C independent review](docs/verification/3c/review.md), [3B evidence](docs/verification/3b/README.md) and [3A evidence](docs/verification/3a/README.md).
 
 ## What 3C verified
@@ -19,7 +20,7 @@ Updated: 28 November 2026. Verify live Git/CI state before new work.
 
 ## Hosted state and limitations
 
-- The [live demo](https://personal-notes-demo.onrender.com) serves the reviewed 3C assets on the established Render Free service and Neon PostgreSQL 17 database. HTTPS checks and disposable guest cleanup passed.
+- The [live demo](https://personal-notes-demo.onrender.com) serves the reviewed 3C assets from `b6a9040eec92746ed087e033026b442eb3d36021` on the established Render Free service and Neon PostgreSQL 17 database. HTTPS checks, disposable guest cleanup and the 4A hosted cookie check passed.
 - Brotli-capable Chromium received strong ETags. Identity/gzip-only clients can receive proxy-weakened tags and cannot save with those weak tags. Preserve strict If-Match handling.
 - Drafts stay in memory and can be lost in a browser crash. The [2B evidence](docs/verification/2b/README.md) records the earlier development-only advisory and scoped audit classifier.
 
@@ -35,5 +36,4 @@ Run `python3 scripts/writing_check.py` for the isolated browser suite. Use `--re
 
 | Increment | Deliverable |
 | --- | --- |
-| 4A | Final security checks, threat model and independent assessment |
 | 4B | Final deployment, reviewer handoff and v0.1.0 release |

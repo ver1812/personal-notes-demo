@@ -8,7 +8,7 @@ browser tabs, and accidental exposure through logs.
 
 | Boundary | Controls and residual risk |
 | --- | --- |
-| Browser → Render → Django | HTTPS, HSTS, host validation and an explicit Render edge trust policy. The app uses host-only Secure cookies in production, a HttpOnly session cookie and SameSite=Lax. Private API responses use no-store. Browser sessions remain sensitive to a compromised device or extension. |
+| Browser → Render → Django | HTTPS, HSTS, host validation and an explicit Render edge trust policy. The app uses host-only Secure cookies in production, an HttpOnly session cookie and SameSite=Lax. Private API responses use no-store. Browser sessions remain sensitive to a compromised device or extension. |
 | Django → PostgreSQL | The application checks the session and scopes records to their authenticated owner. Foreign and missing note IDs produce the same result. The connection uses certificate and hostname verification with channel binding. Operators with database access can read stored note content. |
 | Browser content → editor → storage | Django validates the full rich-text document against a small schema, bounds request size, text, nesting and node count, and derives search text. Tiptap limits paste and rendering to supported elements and safe links. A restrictive CSP adds a browser boundary. Following an external link still opens an external site. |
 | Runtime configuration → logs | Credentials live in runtime settings. Application logging suppresses request and exception values, and Gunicorn access logging is disabled. The assessment samples application behavior and selected provider output. Provider-wide logging and retention are outside that sample. |

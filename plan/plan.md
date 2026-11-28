@@ -162,10 +162,12 @@ Evidence: [3C rehearsals and screenshots](../docs/verification/3c/README.md) and
 
 **Input:** assembled release candidate. **Output:** a short assessment tied to a commit and actual test results.
 
-- [ ] Run the API suite on Postgres, editor tests, Chromium journeys, lint/type/build checks, dependency audits (pip-audit against locked dependencies and npm audit), Git history secret scan (Gitleaks) and Django deployment checks with representative production settings. Introduce the relevant audits as dependencies are added; this step verifies the final commit.
-- [ ] Write a one-page threat model: assets, browser/server/database boundaries, which controls enforce privacy and which risks remain. Trace one note read and one write from session to ownership check to database. Record how anonymous CSRF is handled and where rich text is validated.
-- [ ] Have an independent reviewer inspect the implementation and evidence for cross-account access, unsafe editor content, data loss, session expiry and sensitive logging. Verify live cookie/host settings and inspect sanitised logs. Do not publish private notes, credentials, session cookies or unredacted browser traces.
-- [ ] **Exit check:** fix confirmed material findings, add regression tests where appropriate and rerun affected checks. Record results, limitations and reasons for any accepted finding. Optional static or passive scans do not replace these tests or block release just because they have not been added.
+- [x] Run the API suite on Postgres, editor tests, Chromium journeys, lint/type/build checks, dependency audits (pip-audit against locked dependencies and npm audit), Git history secret scan (Gitleaks) and Django deployment checks with representative production settings. Introduce the relevant audits as dependencies are added; this step verifies the final commit.
+- [x] Write a one-page threat model: assets, browser/server/database boundaries, which controls enforce privacy and which risks remain. Trace one note read and one write from session to ownership check to database. Record how anonymous CSRF is handled and where rich text is validated.
+- [x] Have an independent reviewer inspect the implementation and evidence for cross-account access, unsafe editor content, data loss, session expiry and sensitive logging. Verify live cookie/host settings and inspect sanitised logs. Do not publish private notes, credentials, session cookies or unredacted browser traces.
+- [x] **Exit check:** fix confirmed material findings, add regression tests where appropriate and rerun affected checks. Record results, limitations and reasons for any accepted finding. Optional static or passive scans do not replace these tests or block release just because they have not been added.
+
+[Assessment and check results](../docs/verification/4a/README.md) · [Threat model](../docs/verification/4a/threat-model.md) · [Independent review](../docs/verification/4a/review.md)
 
 ### 4B — Release and hand the project to a reviewer
 
