@@ -1,6 +1,6 @@
 # Personal Notes v0.2.0 implementation plan
 
-**Status** · Approved in [PR #24](https://github.com/ver1812/personal-notes-demo/pull/24). The starting point is the deployed [v0.1.0 release](https://github.com/ver1812/personal-notes-demo/releases/tag/v0.1.0).
+**Status** · Released on 28 November 2026. [Approval](https://github.com/ver1812/personal-notes-demo/pull/24) · [Deployment verification](../docs/deployment/v0.2.0.md) The starting point is the deployed [v0.1.0 release](https://github.com/ver1812/personal-notes-demo/releases/tag/v0.1.0).
 
 **Release demo** · Open a demo note, mark it as a favourite, find it in Favourites after a reload, then download that note and open the text file. Remove the favourite and confirm the note is still in its original folder.
 
@@ -38,6 +38,6 @@ Build 1A and 1B in order. Build 2A in parallel on its own branch and reconcile t
 
 ## 3A · Verify and release
 
-- [ ] Run the existing CI checks and review the new migration, owner scoping, revision handling and draft preservation. Rehearse the combined flow with disposable sample data and exercise the existing create, edit, search, move, Trash and restore journeys.
-- [ ] Deploy the reviewed commit to the existing Render Free service and Neon database. Verify the migration preserves existing notes, check favourites persistence after reload and confirm the export downloads over hosted HTTPS. End the test guest session. If a deployment check fails, hold the tag and fix forward or redeploy the last known-good compatible build. Verify that compatibility before relying on rollback and retain the additive column during an application rollback.
-- [ ] Record the deployed SHA, date, checks and limitations in project status and release notes. Tag that SHA `v0.2.0` and publish the GitHub release after hosted verification passes. Carry forward the known proxy ETag limitation where it affects existing-note mutations, including favouriting.
+- [x] Run the existing CI checks and review the new migration, owner scoping, revision handling and draft preservation. Rehearse the combined flow with disposable sample data and exercise the existing create, edit, search, move, Trash and restore journeys.
+- [x] Deploy the reviewed commit to the existing Render Free service and Neon database. Verify the migration preserves existing notes, check favourites persistence after reload and confirm the export downloads over hosted HTTPS. End the test guest session. If a deployment check fails, hold the tag and fix forward or redeploy the last known-good compatible build. Verify that compatibility before relying on rollback and retain the additive column during an application rollback.
+- [x] Record the deployed SHA, date, checks and limitations in project status and release notes. Tag that SHA `v0.2.0` and publish the GitHub release after hosted verification passes. Carry forward the known proxy ETag limitation where it affects existing-note mutations, including favouriting.
