@@ -168,7 +168,7 @@ class AccountTests(TestCase):
         response = post(
             self.client,
             "change-password",
-            {"current_password": PASSWORD, "password": NEXT_PASSWORD},
+            {"username": "alice", "current_password": PASSWORD, "password": NEXT_PASSWORD},
         )
         self.assertEqual(response.status_code, 200)
         for client in [self.client, other]:
@@ -183,7 +183,7 @@ class AccountTests(TestCase):
         for data, status in [
             ({"current_password": PASSWORD}, 400),
             ({"current_password": "wrong", "confirm": True}, 400),
-            ({"current_password": PASSWORD, "confirm": True}, 200),
+            ({"username": "alice", "current_password": PASSWORD, "confirm": True}, 200),
         ]:
             response = self.client.delete(
                 AUTH + "account/", data=data, content_type="application/json"
@@ -192,6 +192,25 @@ class AccountTests(TestCase):
         self.assertFalse(User.objects.filter(pk=user.pk).exists())
         self.assertTrue(User.objects.filter(pk=other.pk).exists())
         self.assertFalse(self.client.get(AUTH + "session/").json()["authenticated"])
+
+    def test_stale_settings_forms_leave_both_accounts_intact_with_the_same_password(self):
+        original = make_user("alice")
+        current = make_user("bob")
+        self.assertEqual(self.signin(name="bob").status_code, 200)
+        stale = {"username": "alice", "current_password": PASSWORD}
+        with patch("accounts.views.current_password") as password_check:
+            changed = post(self.client, "change-password", {**stale, "password": NEXT_PASSWORD})
+            deleted = self.client.delete(
+                AUTH + "account/", {**stale, "confirm": True}, content_type="application/json"
+            )
+            password_check.assert_not_called()
+        for response in (changed, deleted):
+            self.assertEqual(response.status_code, 409)
+            self.assertEqual(response.json()["code"], "account_changed")
+        for user in (original, current):
+            user.refresh_from_db()
+            self.assertTrue(user.check_password(PASSWORD))
+        self.assertEqual(self.client.get(AUTH + "session/").json()["user"]["username"], "bob")
 
     def test_axes_pair_lockout_cooldown_and_generic_errors(self):
         make_user()

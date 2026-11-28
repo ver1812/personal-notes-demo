@@ -258,6 +258,35 @@ test('quota links to Trash, and confirmed permanent deletion frees one note slot
   await page.goto(noteUrl)
 })
 
+test('account settings submit the displayed identity and clear rejected credentials', async () => {
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible()
+  const changed = 'Your account changed. Reload your settings and try again.'
+  const observed: unknown[] = []
+  for (const path of ['change-password', 'account']) {
+    await page.route(`**/api/auth/${path}/`, route => {
+      observed.push(route.request().postDataJSON().username)
+      return route.fulfill({ status: 409, json: { code: 'account_changed', detail: changed } })
+    })
+  }
+  const changeForm = page.getByRole('heading', { name: 'Change password', exact: true }).locator('..')
+  await changeForm.getByLabel('Current password').fill(password)
+  await changeForm.getByLabel('New password').fill('Another fictional passphrase just for this test.')
+  await changeForm.getByRole('button').click()
+  await expect(page.getByRole('alert')).toHaveText(changed)
+  await expect(changeForm.getByLabel('Current password')).toHaveValue('')
+  const deleteForm = page.getByRole('heading', { name: 'Delete account', exact: true }).locator('..')
+  await deleteForm.getByLabel('Current password').fill(password)
+  await deleteForm.getByRole('checkbox').check()
+  await deleteForm.getByRole('button').click()
+  await expect(page.getByRole('alert')).toHaveText(changed)
+  await expect(deleteForm.getByRole('checkbox')).not.toBeChecked()
+  expect(observed).toEqual([username, username])
+  await page.unroute('**/api/auth/change-password/')
+  await page.unroute('**/api/auth/account/')
+  await page.goto(noteUrl)
+})
+
 test('session loss pauses saving and offers draft copying before sign-in', async () => {
   await page.route('**/api/notes/*/', async route => {
     if (route.request().method() === 'PATCH') await route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ detail: 'Sign in to continue.', code: 'authentication_required' }) })
