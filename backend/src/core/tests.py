@@ -28,7 +28,13 @@ class SkeletonTests(TestCase):
             root = Path(directory)
             (root / "index.html").write_text('<div id="root"></div>')
             with override_settings(SPA_ROOT=root):
-                for route in ["/", "/workspace/notes", "/workspace/trash", "/workspace/settings"]:
+                for route in [
+                    "/",
+                    "/workspace/notes",
+                    "/workspace/favourites",
+                    "/workspace/trash",
+                    "/workspace/settings",
+                ]:
                     response = self.client.get(route)
                     self.assertEqual(response.status_code, 200)
                     self.assertIn(b'id="root"', b"".join(response.streaming_content))

@@ -10,7 +10,7 @@ import { CopyDraft } from './notes/Editor'
 import { NotesWorkspace } from './notes/Workspace'
 import './style.css'
 
-const views = [['notes', 'All notes'], ['folders', 'Folders'], ['trash', 'Trash'], ['settings', 'Settings']]
+const views = [['notes', 'All notes'], ['favourites', 'Favourites'], ['folders', 'Folders'], ['trash', 'Trash'], ['settings', 'Settings']]
 
 function App() {
   const location = useLocation()

@@ -2,7 +2,7 @@ import type { JSONContent } from '@tiptap/core'
 import { ApiError } from '../api'
 
 export type Draft = { title: string; content: JSONContent }
-export type Note = Draft & { id: string; version: number; updated_at: string; trashed_at: string | null; folder: string | null }
+export type Note = Draft & { id: string; version: number; updated_at: string; trashed_at: string | null; folder: string | null; is_favourite: boolean }
 export type Envelope = { note: Note; etag: string }
 export type Save = (id: string, draft: Draft, etag: string, signal: AbortSignal) => Promise<Envelope>
 export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'error' | 'conflict' | 'expired'

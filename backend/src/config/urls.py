@@ -42,6 +42,6 @@ urlpatterns = [
     re_path(r"^(?:assets|static)(?:/.*)?$", missing_asset),
     path("", spa),
     re_path(r"^(?:signup|signin)/?$", spa),
-    re_path(r"^workspace(?:/(?:notes|folders|trash|settings))?/?$", spa),
+    re_path(r"^workspace(?:/(?:notes|favourites|folders|trash|settings))?/?$", spa),
     re_path(r"^workspace/notes/[0-9a-fA-F-]{36}/?$", spa),
 ]

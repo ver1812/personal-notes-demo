@@ -4,9 +4,9 @@ import type { Draft, Envelope, Note } from './draft'
 
 export type Summary = Omit<Note, 'content'> & { preview: string }
 export type Folder = { id: string; name: string }
-export type NoteView = 'active' | 'trash'
+export type NoteView = 'active' | 'favourites' | 'trash'
 
-async function request(path: string, method: string, data?: Partial<Draft> & { folder?: string | null; name?: string }, etag?: string, signal?: AbortSignal) {
+async function request(path: string, method: string, data?: Partial<Draft> & { folder?: string | null; is_favourite?: boolean; name?: string }, etag?: string, signal?: AbortSignal) {
   const headers: Record<string, string> = method === 'GET' ? {} : await mutationHeaders()
   if (etag) headers['If-Match'] = etag
   const response = await fetch(`/api/${path}`, { method, headers, signal, credentials: 'same-origin', cache: 'no-store', body: data === undefined ? undefined : JSON.stringify(data) })
@@ -47,7 +47,7 @@ export async function saveNote(id: string, draft: Draft, etag: string, signal: A
   return envelope(body, response)
 }
 
-export async function changeNote(id: string, etag: string, action: 'trash' | 'restore' | 'delete' | { folder: string | null }): Promise<Envelope | null> {
+export async function changeNote(id: string, etag: string, action: 'trash' | 'restore' | 'delete' | { folder: string | null } | { is_favourite: boolean }): Promise<Envelope | null> {
   const path = `notes/${encodeURIComponent(id)}/`
   if (action === 'delete') {
     await request(path, 'DELETE', undefined, etag)
