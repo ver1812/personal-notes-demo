@@ -52,10 +52,13 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
   const selectedFolder = folders.data?.find(item => item.id === folder)
   const currentNote = controller.getSnapshot().note
   const noteFolder = currentNote?.folder ?? ''
-  const destination = moveDestination ?? noteFolder
+  const destination = moveDestination !== undefined &&
+    (moveDestination === '' || folders.data?.some(item => item.id === moveDestination))
+    ? moveDestination : noteFolder
   const opened = id && openedTarget === target && currentNote?.id === id
   const active = opened && inTrash === Boolean(currentNote.trashed_at)
   const busy = locked || pending
+  const canMove = !busy && !!folders.data && destination !== noteFolder
   useEffect(() => { setMoveDestination(undefined) }, [id, noteFolder])
 
   useEffect(() => {
@@ -203,8 +206,8 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
         {currentNote.folder && !folders.data?.some(item => item.id === currentNote.folder) && <option value={currentNote.folder}>Current folder</option>}
         {folders.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </select></label>
-      <button type="button" disabled={busy || !folders.data || destination === noteFolder}
-        onClick={() => void run(trigger => updateNote({ folder: destination || null }, trigger))}>Move note</button>
+      <button type="button" aria-disabled={!canMove}
+        onClick={() => { if (canMove) void run(trigger => updateNote({ folder: destination || null }, trigger)) }}>Move note</button>
       <button type="button" disabled={busy} onClick={() => void run(trigger => updateNote('trash', trigger))}>Move to Trash</button>
     </>}
     {!folderForm && feedback}

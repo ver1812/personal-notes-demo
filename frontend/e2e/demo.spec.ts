@@ -141,6 +141,7 @@ test('keyboard demo rehearsal on desktop and mobile', async () => {
   await activate(a, button('Move note'))
   await expect(move).toBeEnabled()
   await expect(button('Move note')).toBeDisabled()
+  await expect(button('Move note')).toBeFocused()
   await a.reload()
   await expect(body.locator('strong')).toHaveText(sampleText)
   await expect(move.locator('option:checked')).toHaveText('Ideas')

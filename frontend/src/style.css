@@ -630,6 +630,7 @@ fieldset.toolbar { border: 0; border-bottom: 1px solid #e3e8ef; margin: 0; min-w
   color: #344660;
 }
 .workspace-actions button:not(.danger-button):hover { background: #edf3ff; }
+.workspace-actions button[aria-disabled=true] { opacity: .65; cursor: not-allowed; }
 .workspace-actions form, .workspace-actions .form-error { flex-basis: 100%; }
 .workspace-actions form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; }
 .form-error a { text-decoration: underline; }
