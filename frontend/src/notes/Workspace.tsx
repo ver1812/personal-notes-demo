@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../api'
 import { changeNote, createNote, deleteFolder, getNote, listFolders, listNotes, saveFolder, type Summary } from './api'
 import type { DraftController, Envelope } from './draft'
-import { NoteEditor } from './Editor'
+import { ExportNote, NoteEditor } from './Editor'
 
 function workspaceUrl(path: string, folder?: string, note?: string) {
   const params = new URLSearchParams()
@@ -210,6 +210,7 @@ export function NotesWorkspace({ owner, controller, sessionLost, locked }: Reado
   </div>
   const folderError = folders.isError && <div role="alert"><p>Couldn't load folders.</p><button type="button" onClick={() => void folders.refetch()}>Retry folders</button></div>
   const noteActions = currentNote && <div className="workspace-actions">
+    <ExportNote controller={controller} />
     {currentNote.trashed_at ? <>
       <button type="button" disabled={busy} onClick={() => void run(trigger => updateNote('restore', trigger))}>Restore note</button>
       <button type="button" className="danger-button" disabled={busy} onClick={() => {

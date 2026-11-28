@@ -2,6 +2,7 @@ import { Editor } from '@tiptap/core'
 import { type ReactNode, type Ref, useEffect, useId, useRef, useState } from 'react'
 import { editorOptions, isAllowedHref } from '../editor/schema'
 import { copyText, type Draft, type DraftController } from './draft'
+import { downloadNote } from './export'
 
 export function CopyDraft({ draft }: Readonly<{ draft: Draft }>) {
   const [message, setMessage] = useState('')
@@ -15,6 +16,21 @@ export function CopyDraft({ draft }: Readonly<{ draft: Draft }>) {
     <span role="status">{message}</span>
     {showText && <label>My draft text<textarea readOnly value={copyText(draft)} onFocus={event => event.target.select()} /></label>}
   </div>
+}
+
+export function ExportNote({ controller }: Readonly<{ controller: DraftController }>) {
+  const [error, setError] = useState('')
+  function exportNote() {
+    const { draft, status } = controller.getSnapshot()
+    if (!draft || status === 'expired') return
+    setError('')
+    try { downloadNote(draft) }
+    catch { setError("Couldn't start the text download. Try again.") }
+  }
+  return <>
+    <button type="button" title="Download a copy of the current note" onClick={exportNote}>Export as text</button>
+    {error && <p role="alert" className="form-error">{error}</p>}
+  </>
 }
 
 export function NoteEditor({ controller, reload, back, backRef, locked, actions }: Readonly<{ controller: DraftController; reload: () => void; back: () => void; backRef: Ref<HTMLButtonElement>; locked: boolean; actions: ReactNode }>) {
