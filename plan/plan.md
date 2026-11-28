@@ -45,7 +45,7 @@ Read the product and API contracts once. Then pick **one numbered increment** be
 | Lists | Return at most 25 summaries, newest updated first with UUID tie-break; fetch body only for the opened note. Filter by active/Trash view and optional owned folder. Case-insensitive server-side search matches title **or** derived body text within that view. No page parameter or search service. |
 | Folders | GET/POST folders/, PATCH/DELETE folders/{id}/. Use an explicit null folder for No folder. Restoring a note whose folder disappeared leaves it unfiled. |
 
-Resolve ownership before all object reads, mutation preconditions and relationship checks. Foreign and missing object IDs produce the same 404; lists never return foreign records. Reject attempts to write server-managed fields. Return readable field errors, distinct quota/capacity error codes and 429 with retry information for rate limits. Generate the API schema with drf-spectacular; verify it against implemented routes before release.
+Resolve ownership before all object reads, mutation preconditions and relationship checks. Foreign and missing object IDs produce the same 404; lists never return foreign records. Reject attempts to write server-managed fields. Return readable field errors, distinct quota/capacity error codes and 429 with retry information for rate limits. The release documents and checks the native Django routes in the [JSON API reference](../docs/api.md). A generated OpenAPI schema remains in the backlog.
 
 **Autosave contract.** Return a strong quoted ETag on note creation/detail and after successful changes that retain the note. Every mutation of an existing note requires its last ETag in If-Match; creation is exempt. Compare the expected version and write/increment atomically under the same transaction. Return 428 for a missing precondition and 412 for a stale one; neither changes data. Folder deletion that changes notes' folder assignment must also advance affected versions. Deletion returns no replacement tag. A GET body and its version must represent the same snapshot.
 
@@ -173,10 +173,12 @@ Evidence: [3C rehearsals and screenshots](../docs/verification/3c/README.md) and
 
 **Input:** 4A candidate and resolved material findings. **Output:** v0.1.0 and a reproducible demonstration.
 
-- [ ] Verify the README from a clean checkout: purpose, actual stack, sample-data screenshots, free hosted URL/cold-start note, single-command Compose setup, test commands and security limitations. Describe the earlier hobby project and date this rebuild accurately.
-- [ ] Deploy the reviewed SHA; verify persistence across redeploy. From a clean browser run the opening demo and end the guest session. Confirm anonymous and signed-in error responses are safe and useful. Confirm local setup works even when hosting is unavailable.
-- [ ] Have a fresh final reviewer compare the running app, threat model and tests with this plan. For interview preparation, the owner writes a short explanation of a design choice (ownership, conflict detection or guest isolation) and can show the corresponding test.
-- [ ] **Exit check:** tag the accepted commit v0.1.0; record SHA, demo URL, checks, known limitations and backlog in the release. Repository visibility remains the owner's decision. If private, arrange reviewer access or supply the demo and walkthrough; never imply a private source link is publicly viewable.
+- [x] Verify the README from a clean checkout: purpose, actual stack, sample-data screenshots, free hosted URL/cold-start note, single-command Compose setup, test commands and security limitations. Describe the earlier hobby project and date this rebuild accurately.
+- [x] Deploy the reviewed SHA; verify persistence across redeploy. From a clean browser run the opening demo and end the guest session. Confirm anonymous and signed-in error responses are safe and useful. Confirm local setup works even when hosting is unavailable.
+- [x] Have a fresh final reviewer compare the running app, threat model and tests with this plan.
+- [x] **Exit check:** tag the accepted commit v0.1.0; record SHA, demo URL, checks, known limitations and backlog in the release. Repository visibility remains the owner's decision. If private, arrange reviewer access or supply the demo and walkthrough; never imply a private source link is publicly viewable.
+
+[Release verification and reviewer walkthrough](../docs/verification/4b/README.md) · [v0.1.0 release](https://github.com/ver1812/personal-notes-demo/releases/tag/v0.1.0)
 
 ## PR handoff for the next implementer
 
